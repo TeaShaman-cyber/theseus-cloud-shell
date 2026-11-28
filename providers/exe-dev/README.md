@@ -354,3 +354,54 @@ duplicate agent plugin or MCP registration was necessary. The exe.dev
 catalog Vercel API proxy uses a separate account/team access token and is
 not attached; native OAuth CLI satisfies the current requirement without it.
 No project was created, linked, deployed or modified by this enrollment.
+
+## Supabase native CLI (2026-11-28)
+
+Issue [#57](https://github.com/TeaShaman-cyber/theseus-cloud-shell/issues/57).
+Supabase CLI 3.4.0 is pinned in
+`~/.local/opt/supabase-3.4.0/node_modules/.bin/supabase`, exposed via
+`~/.local/bin/supabase`. Installed using npm with Node 22; no local Docker
+stack is required for the remote management/SQL operations verified here.
+
+Owner enrollment: native `supabase login --no-browser --name theseus-exe-dev`
+in a private VM terminal (for tmux use `timeout --foreground 600`).
+The owner opens the official browser link, then enters the one-time
+verification code in that same terminal. The CLI provisions a management
+access token and stores it using its own native GNOME Secret Service support.
+No custom keyring wrapper is required. Keyring item metadata and unlocked
+collection were verified; default plaintext fallback
+`~/.supabase/access-token` was absent. No token value was read into chat,
+Git, logs or arguments. Do not confuse this management token with the
+provider-held project server API key. Reboot persistence and token expiry
+have not been tested for this CLI. Account login can authorize more than
+one project; restrict commands to the explicitly intended target.
+
+Verified read-only commands (CLI v3 uses local by default for SQL):
+
+```sh
+supabase projects list
+supabase db query --remote=zqdgntltouekxizeuwrm --read-only 'select count(*) from public.observatory_journal'
+supabase db advisors --remote=zqdgntltouekxizeuwrm --type security --level warn
+supabase functions list --remote=zqdgntltouekxizeuwrm
+```
+
+Acceptance: eight journal rows, four verified sync executions, latest
+14:00:00.789404 UTC. Advisors returned the existing pg_net public-schema
+warning. Functions list was empty. SQL worked without an environment access
+token, project link, database password or additional db broker. CLI v3.4.0
+help confirms `functions deploy --use-api` for server-side bundling without
+Docker; deployment itself is not yet tested. Hosted changes require explicit
+confirmation; do not use automatic approval outside authorized scope.
+
+Important target distinction: CLI inventory lists `theseus-observatory`
+(`zqdgntltouekxizeuwrm`, original organization) and a separate
+`supabase-sky-pillar` (`aopazdiywkjlsuysyqvs`, Vercel Marketplace
+organization). Never assume Vercel workspace variables target the observatory.
+Check runtime target before enabling any function writes. No change was made
+to either database, Vercel integration or project link in this enrollment.
+REST/RPC remains the data plane; native MCP remains an independent management
+surface. Use native CLI for versioned development/diagnostics and explicit
+remote SQL. No additional database credential broker is needed for this use.
+
+References: [CLI login](https://supabase.com/docs/reference/cli/supabase-login),
+[CLI v3 target changes](https://supabase.com/changelog/supabase-cli-v3).
