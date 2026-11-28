@@ -315,3 +315,42 @@ Vendor references: [API keys](https://supabase.com/docs/guides/api/api-keys),
 [database functions](https://supabase.com/docs/guides/database/functions),
 [Cron](https://supabase.com/docs/guides/cron),
 [pg_net](https://supabase.com/docs/guides/database/extensions/pg_net).
+
+## Vercel native CLI and keyring (2026-11-28)
+
+Issue [#55](https://github.com/TeaShaman-cyber/theseus-cloud-shell/issues/55).
+Vercel CLI 68.0.0 (Node 22.23.5 on this VM) is installed at
+`~/.local/opt/vercel-68.0.0/node_modules/.bin/vercel`. For routine work use
+`~/.local/bin/vercel` (source: [vercel-keyring](vercel-keyring)), not the raw
+CLI. The wrapper uses the same GNOME Secret Service login keyring as gh/gcloud,
+with its own `app=theseus credential=vercel-cli-oauth` record. No Vercel
+account token, default home auth.json or project secrets are needed.
+OAuth access and refresh state is reconstructed only in private tmpfs,
+serialized with flock and written back after CLI rotation even when the
+command fails. Telemetry is disabled; ordinary temporary state is removed.
+If keyring writeback fails, the new state is retained in private tmpfs for
+owner recovery; never print it. Host-root trust and reboot/migration
+limitations remain as documented above.
+
+For owner-authorized initial enrollment or reauthorization, use the pinned
+raw CLI with `--global-config` pointing at a new mode-0700 tmpfs directory
+under `/run/user/$(id -u)`. In a tmux session use
+`timeout --foreground 600` around the native `vercel login` command;
+ordinary timeout creates a background process group and this CLI can stop
+on terminal input (observed SIGTTIN-like stopped state). Share only the
+official device approval URL/code with the owner. After successful
+`whoami`, use `secret-tool store` with the auth.json file on stdin, verify
+the installed wrapper with `whoami`, then remove the exact staging directory.
+Do not log credential values, pass them as arguments, or copy the laptop
+credential. Use a fresh device authorization rather than an old code.
+
+Acceptance: identity `teashaman-cyber`, team `semyon-s-nakama` on Hobby,
+four existing projects enumerated. Live wrapper readback succeeded; synthetic
+tests cover cleanup, rotation on failed command and rejection of auth
+overrides. Real token expiry/refresh and reboot persistence for this particular
+CLI have not yet been exercised. ChatGPT Vercel MCP remains an independent
+already-connected route; official get-started setup was checked, so no
+duplicate agent plugin or MCP registration was necessary. The exe.dev
+catalog Vercel API proxy uses a separate account/team access token and is
+not attached; native OAuth CLI satisfies the current requirement without it.
+No project was created, linked, deployed or modified by this enrollment.
