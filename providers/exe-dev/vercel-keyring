@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# Vercel native OAuth; serialize CLI calls so refreshed credentials are not lost.
+set -euo pipefail
+umask 077
+export PATH="$HOME/.local/bin:$PATH"
+cli="$HOME/.local/opt/vercel-68.0.0/node_modules/.bin/vercel"
+runtime="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+[[ -d "$runtime" && -O "$runtime" && "$(stat -c %a "$runtime")" == 700 && "$(stat -f -c %T "$runtime")" == tmpfs ]] || exit 2
+for arg in "$@"; do
+  case "$arg" in
+    --global-config|--global-config=*|-Q|-Q?*|--token|--token=*|-t|-t?*|login|logout|signup)
+      echo 'Use the documented owner OAuth procedure for authentication changes.' >&2
+      exit 2 ;;
+  esac
+done
+unset VERCEL_TOKEN
+export VERCEL_TELEMETRY_DISABLED=1 DO_NOT_TRACK=1
+exec 9>"$runtime/theseus-vercel-keyring.lock"
+flock -w 60 9
+stage=$(mktemp -d "$runtime/theseus-vercel-cli.XXXXXXXX")
+cleanup() { rm -rf -- "$stage"; }
+trap cleanup EXIT
+secret-tool lookup app theseus credential vercel-cli-oauth > "$stage/auth.json"
+python3 - "$stage/auth.json" <<'PY'
+import json, sys
+with open(sys.argv[1]) as f:
+    auth = json.load(f)
+if not all(isinstance(auth.get(k), str) and auth[k] for k in ("token", "refreshToken")):
+    raise SystemExit("Invalid Vercel OAuth record")
+PY
+cp "$stage/auth.json" "$stage/original.json"
+rc=0
+"$cli" --global-config "$stage" "$@" || rc=$?
+if ! cmp -s "$stage/auth.json" "$stage/original.json"; then
+  if ! python3 - "$stage/auth.json" <<'PY'
+import json, sys
+with open(sys.argv[1]) as f:
+    auth = json.load(f)
+if not all(isinstance(auth.get(k), str) and auth[k] for k in ("token", "refreshToken")):
+    raise SystemExit("Invalid refreshed Vercel OAuth record")
+PY
+  then exit 2; fi
+  if ! secret-tool store --label='Theseus Vercel CLI OAuth' app theseus credential vercel-cli-oauth < "$stage/auth.json"; then
+    trap - EXIT
+    rm -f "$stage/original.json"
+    echo "Keyring update failed; private recovery state retained in $stage" >&2
+    exit 2
+  fi
+fi
+exit "$rc"
