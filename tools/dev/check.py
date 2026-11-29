@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Offline, deterministic Cloud Shell source-contract check. No credentials/network."""
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -55,6 +56,7 @@ assert "github.com/TeaShaman-cyber/theseus-research" in (ROOT / "README.md").rea
 result = subprocess.run(
     [sys.executable, "-m", "unittest", "tests.test_session_search_drive", "tests.test_motherduck_native", "tests.test_managed_scratch", "tests.test_worktree_housekeeping", "tests.test_vercel_keyring"],
     cwd=ROOT,
+    env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"},
     check=False,
 )
 assert result.returncode == 0, "provider adapter tests failed"
