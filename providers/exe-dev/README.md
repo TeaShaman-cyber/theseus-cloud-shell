@@ -405,3 +405,48 @@ remote SQL. No additional database credential broker is needed for this use.
 
 References: [CLI login](https://supabase.com/docs/reference/cli/supabase-login),
 [CLI v3 target changes](https://supabase.com/changelog/supabase-cli-v3).
+
+## SonarQube Cloud native CLI (2026-11-29)
+
+Issue [#60](https://github.com/TeaShaman-cyber/theseus-cloud-shell/issues/60).
+Official Linux x86-64 SonarQube CLI 1.13.1 (distribution 1.13.1.18209)
+is installed at `~/.local/share/sonarqube-cli/bin/sonar`, exposed through
+`~/.local/bin/sonar`. Vendor-published SHA-256 verified:
+`b2e3facf6038514c846f7c3cfa2b7cf0a0761c8b052fc5b76fe424cdfbc9c9b7`.
+No shell profile edits, local MCP container, hooks or credential wrapper.
+
+Owner enrollment uses the vendor's interactive browser login in a private
+exe.dev terminal:
+
+```sh
+SONARQUBE_CLI_DISABLE_BROWSER=true ~/.local/bin/sonar auth login -o teashaman-cyber
+```
+
+The CLI offers the official browser URL and a native token-entry fallback.
+The owner completes the flow privately; do not relay tokens through chat.
+The exact owner-selected completion mechanism was not observed. The CLI
+subsequently verified the EU endpoint and organization, with source
+`OS Keychain`, including a fresh invocation without token environment
+overrides. GNOME Secret Service login collection was unlocked. No token
+value was retrieved. A real VM reboot on 2026-11-29 changed the kernel boot
+ID; the first probe preceded user D-Bus readiness. After normal startup,
+GNOME Secret Service was unlocked and the CLI authenticated via OS Keychain
+without another login. Project inventory (18) and issue query (144 total)
+passed again; GitHub CLI authentication also remained valid.
+
+Read-only acceptance:
+
+```sh
+~/.local/bin/sonar auth status
+~/.local/bin/sonar list projects
+~/.local/bin/sonar list issues -p TeaShaman-cyber_theseus-session-search-lab --page-size 1
+```
+
+Inventory returned 18 projects; issue search returned one row of 144.
+ChatGPT's SonarQube MCP is a separate authenticated runtime. No provider
+proxy or new QA gate is required. Use existing project authorization for
+targeted operations; do not modify findings or analysis configuration merely
+because CLI access works. Rollback: native logout, then remove the exact
+CLI symlink and binary if no longer required.
+
+Reference: [vendor CLI authentication source](https://github.com/SonarSource/sonarqube-cli/blob/1.13.1.18209/src/core/auth/token.ts).
