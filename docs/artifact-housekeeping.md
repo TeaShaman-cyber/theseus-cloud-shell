@@ -89,3 +89,44 @@ cooperative scratch lifecycle management, not a sandbox for hostile commands.
 This does not grant deletion authority over existing workspaces, does not
 sweep by age, and does not schedule a daemon. Existing candidates continue
 through the explicit inventory and approval process above.
+
+
+## Post-merge worktree retirement
+
+At task closure, after merge, deployment/readback where applicable, and after
+stopping worktree consumers, inspect the exact task worktree from a different
+working directory. The helper is intentionally **one worktree / one merged PR**,
+not a daemon or a sweeping cleanup service. Use the current reviewed checkout
+of Cloud Shell, not an unreviewed executable from an arbitrary directory.
+
+    python3 providers/exe-dev/worktree_housekeeping.py --worktree /home/exedev/worktrees/EXACT_TASK --pr 123
+
+The default is read-only. It checks the project-owned origin, GitHub's exact
+merged PR head, registered linked-worktree identity, lock and index flags,
+tracked/untracked changes, ignored content, observed process references and
+mount boundaries. It refuses primary checkouts, aliases, foreign repos, fork
+PRs, unknown ignored data and submodules. No branch or remote ref is removed.
+`READY` is an eligibility report, not deletion authority. The invoking agent
+must have retirement authority for this exact path and ensure quiescence;
+process inspection is observational, not an exclusive lease. The receipt
+reports inaccessible same-user processes and is not proof of absence of all
+consumers (other users and concurrent starts are outside that check).
+
+After classifying the target as disposable and verifying that no active consumer
+needs it, repeat with `--apply`. If the only ignored content is reproducible
+build/install cache, `--discard-build-cache` explicitly permits those known
+roots: lockfile-bound node_modules, Python bytecode and named lint caches,
+and the Session Search functions/dist build with tracked build script and
+lockfile. Any other ignored root blocks the whole operation before deletion;
+reports, .cloudflare, .specd/config, model weights and toolchains are never
+silently classified as disposable. Recheck before mutation, remove only the
+listed ignored roots via scoped Git clean, then use non-forced Git worktree
+remove. A failed cleanup may already have removed some eligible cache roots;
+inspect the exact target and retry only after reconciliation. `REMOVED` requires
+absence of both directory and Git worktree record; measured free-space readings
+are guest-level observations, not isolated per-tree savings.
+
+Record the final receipt in the task Issue (or the covering housekeeping Issue).
+When blocked, preserve the worktree and record the specific remaining data or
+consumer, instead of creating another unowned scratch directory. Existing
+artifact-only directories use the separate retention/recovery process above.
