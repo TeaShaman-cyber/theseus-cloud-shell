@@ -428,7 +428,11 @@ The exact owner-selected completion mechanism was not observed. The CLI
 subsequently verified the EU endpoint and organization, with source
 `OS Keychain`, including a fresh invocation without token environment
 overrides. GNOME Secret Service login collection was unlocked. No token
-value was retrieved. Reboot persistence for this particular CLI is untested.
+value was retrieved. A real VM reboot on 2026-11-29 changed the kernel boot
+ID; the first probe preceded user D-Bus readiness. After normal startup,
+GNOME Secret Service was unlocked and the CLI authenticated via OS Keychain
+without another login. Project inventory (18) and issue query (144 total)
+passed again; GitHub CLI authentication also remained valid.
 
 Read-only acceptance:
 
