@@ -450,3 +450,39 @@ because CLI access works. Rollback: native logout, then remove the exact
 CLI symlink and binary if no longer required.
 
 Reference: [vendor CLI authentication source](https://github.com/SonarSource/sonarqube-cli/blob/1.13.1.18209/src/core/auth/token.ts).
+
+## PostHog native CLI via existing provider proxy (2026-11-30)
+
+Issue [#16](https://github.com/TeaShaman-cyber/theseus-cloud-shell/issues/16);
+reviewer evidence consumer [research #144](https://github.com/TeaShaman-cyber/theseus-research/issues/144).
+Official `@posthog/cli@0.20.2`, installed under
+`~/.local/opt/posthog-cli-0.20.2` using the existing Node 24.20.0.
+Reproduce with that Node on PATH:
+`npm install --prefix "$HOME/.local/opt/posthog-cli-0.20.2" --save-exact --no-audit --no-fund @posthog/cli@0.20.2`.
+Registry integrity: sha512-cBWCiuCvR18Y6Y9v81o5NgeNylDXr32qBeQYmEl/DvxDxVelbuquY+YHGdVwWUKzwqBm9jZdzYHIVZwdvDXm1w==.
+
+Project the reviewed `posthog-cli-proxy` as `~/.local/bin/posthog-cli`.
+It uses the already-attached PostHog provider proxy at
+`https://posthog.int.exe.xyz`, fixed project 649512. The CLI requires a
+nonempty credential setting; the literal placeholder is not a real key.
+Provider injects the actual authorization, so no additional keyring item
+or browser login is needed. The wrapper clears inherited environment
+credentials and rejects normal CLI target/auth override flags; it is not
+a sandbox or permission boundary. Do not send secrets as tool arguments.
+Actual permissions remain provider-held. Keep TLS verification enabled.
+
+Read-only acceptance:
+```sh
+posthog-cli --version
+posthog-cli api search 'scout-config-list|scout-runs-list'
+posthog-cli api info scout-config-list
+posthog-cli api call scout-config-list '{}'
+posthog-cli api call scout-runs-list '{"skill_name":"signals-scout-local-lab-mutants","limit":5}'
+```
+
+The existing Scout remains disabled and emit=false. No new Scout run,
+publication, scheduling or credential expansion follows from installation.
+Use the vendor tool schemas and dry-run before authorized mutations.
+Actual current Scout execution availability remains unverified (historical
+manual dispatch returned HTTP 429). ChatGPT MCP scopes are independent.
+Official docs: https://posthog.com/docs/cli.

@@ -1,0 +1,20 @@
+#!/bin/bash
+# Official CLI; provider-held authentication, not a local PostHog key.
+set -euo pipefail
+case "${1:-}" in
+    api|--version|-V|--help|-h) ;;
+    *) echo 'Use api commands; login/update belong to the governed installation procedure.' >&2; exit 2 ;;
+esac
+for arg in "$@"; do
+    case "$arg" in
+        --host|--host=*|--project-id|--project-id=*|--organization-id|--organization-id=*|--dotenv-file|--dotenv-file=*|--skip-ssl-verification|--no-fail)
+            echo 'Host, project and credential source are fixed by the launcher.' >&2
+            exit 2 ;;
+    esac
+done
+exec /usr/bin/env -i HOME="$HOME" \
+    PATH="$HOME/.local/opt/node-v24.20.0-linux-x64/bin:/usr/bin:/bin" \
+    POSTHOG_CLI_HOST=https://posthog.int.exe.xyz \
+    POSTHOG_CLI_PROJECT_ID=649512 \
+    POSTHOG_CLI_API_KEY=provider-injected-placeholder \
+    "$HOME/.local/opt/posthog-cli-0.20.2/node_modules/.bin/posthog-cli" "$@"
