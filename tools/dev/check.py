@@ -21,6 +21,8 @@ NEEDED = [
     "tests/test_worktree_housekeeping.py",
     "providers/exe-dev/vercel-keyring",
     "tests/test_vercel_keyring.py",
+    "providers/exe-dev/qcloud-keychain",
+    "tests/test_qcloud_keychain.py",
     "providers/exe-dev/posthog-cli-proxy",
     "tests/test_posthog_cli_proxy.py",
     "providers/sprites/README.md",
@@ -56,7 +58,7 @@ assert "persist-credentials: false" in map_wf
 assert "SOURCE_SHA" in map_wf
 assert "github.com/TeaShaman-cyber/theseus-research" in (ROOT / "README.md").read_text()
 result = subprocess.run(
-    [sys.executable, "-m", "unittest", "tests.test_session_search_drive", "tests.test_motherduck_native", "tests.test_managed_scratch", "tests.test_worktree_housekeeping", "tests.test_vercel_keyring", "tests.test_posthog_cli_proxy"],
+    [sys.executable, "-m", "unittest", "tests.test_session_search_drive", "tests.test_motherduck_native", "tests.test_managed_scratch", "tests.test_worktree_housekeeping", "tests.test_vercel_keyring", "tests.test_posthog_cli_proxy", "tests.test_qcloud_keychain"],
     cwd=ROOT,
     env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"},
     check=False,

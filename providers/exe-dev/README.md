@@ -486,3 +486,52 @@ Use the vendor tool schemas and dry-run before authorized mutations.
 Actual current Scout execution availability remains unverified (historical
 manual dispatch returned HTTP 429). ChatGPT MCP scopes are independent.
 Official docs: https://posthog.com/docs/cli.
+
+## Qdrant Cloud native CLI and keychain (2026-12-01)
+
+Issue [#63](https://github.com/TeaShaman-cyber/theseus-cloud-shell/issues/63).
+Official Linux amd64 qcloud v0.37.0 is installed at
+`~/.local/opt/qcloud-0.37.0/qcloud`, with SHA-256
+`7d0d3e65129958a868eef24975dac7d69d32eda744cbb910c50069756f1bcffb`.
+Release source: https://github.com/qdrant/qcloud-cli/releases/tag/v0.37.0.
+Archive qcloud-linux-amd64.tar.gz SHA-256
+`d70bada3fb644c89e894ec06d7cb03cd92e39581167f325829eea27faf582a47`;
+checksums.txt SHA-256
+`5336fad4af8deb9ebb32377d135923ef564ad478c145c34102863abd6c1fc182`.
+Verify release metadata and vendor checksums before restoring the pinned
+binary; do not use unpinned self-upgrade for a governed installation.
+
+Routine launcher `~/.local/bin/qcloud` (source: [qcloud-keychain](qcloud-keychain))
+forces `QDRANT_CLOUD_TOKEN_STORE=keychain` and uses the pinned binary.
+The CLI itself manages OAuth refresh and Secret Service entries. No
+custom token-copy or refresh implementation. Native metadata under
+`~/.config/qcloud` may persist; token values must remain in the OS
+keychain, not credentials.yaml. Keep management API-key overrides absent.
+The launcher enforces the storage mode, not a permission policy.
+
+Owner enrollment in a private VM terminal:
+
+```sh
+timeout --foreground 600 ~/.local/bin/qcloud auth login --device --scope manage
+```
+
+Open the official device-verification page, confirm the one-time code and
+select only the intended Qdrant account with the owner-approved access.
+Never print `qcloud auth token` or copy token values into chat or Git.
+Verify with `qcloud auth status --json` (safe selected fields only),
+`qcloud cluster list`, and read-only cluster describe for the expected
+cluster. Check Secret Service metadata and absence of nonempty inline
+token values without displaying credentials. A successful enrollment
+does not authorize future cluster creation, billing, destructive changes
+or broader account access. No real resource mutation needed for acceptance.
+
+Management OAuth, read-only ChatGPT Qdrant Cloud MCP, and the attached
+exe.dev database integration `https://qdrant.int.exe.xyz/` are separate
+authority surfaces. The latter is already verified for read-only
+cluster data API operations; do not duplicate its database key here.
+
+Initial acceptance: pinned CLI/version, vendor digest, launcher projection,
+native device flow availability, and unlocked GNOME Secret Service
+verified. CLI login not yet completed; granted scope, authenticated
+management readback, token storage after enrollment, refresh and reboot
+persistence remain pending. See #63 for subsequent live receipts.
