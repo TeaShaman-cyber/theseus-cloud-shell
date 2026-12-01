@@ -2,5 +2,9 @@
 # Native qcloud owns OAuth and rotation. Disable the vendor's plaintext fallback.
 set -eu
 umask 077
+# Use the enrolled OAuth context, not ambient credentials or target overrides.
+unset QDRANT_CLOUD_API_KEY QDRANT_CLOUD_ACCOUNT_ID QDRANT_CLOUD_CONTEXT
+unset QDRANT_CLOUD_ENDPOINT QDRANT_CLOUD_CONFIG QDRANT_CLOUD_OAUTH_CLIENT_ID
+unset QDRANT_CLOUD_CONSOLE_URL QDRANT_CLOUD_DEBUG
 export QDRANT_CLOUD_TOKEN_STORE=keychain
 exec "$HOME/.local/opt/qcloud-0.37.0/qcloud" "$@"

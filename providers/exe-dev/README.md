@@ -508,7 +508,10 @@ The CLI itself manages OAuth refresh and Secret Service entries. No
 custom token-copy or refresh implementation. Native metadata under
 `~/.config/qcloud` may persist; token values must remain in the OS
 keychain, not credentials.yaml. Keep management API-key overrides absent.
-The launcher enforces the storage mode, not a permission policy.
+The launcher clears inherited API key, account, context, endpoint, config,
+OAuth client, console URL and debug overrides before invoking the native CLI.
+Explicit CLI options remain subject to the project authorization boundary;
+the launcher is not a permission sandbox.
 
 Owner enrollment in a private VM terminal:
 
