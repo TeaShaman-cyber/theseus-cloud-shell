@@ -12,6 +12,7 @@ Observed current state on `theseus-exe-shell-probe`:
 - **LLM/provider integrations (2026-11-21):** the primary VM currently exposes attached OpenRouter, BotHub, Groq, and NVIDIA NIM routes through exe.dev integrations. The NVIDIA integration is currently named `nvidi-nim` (configured name), targets `https://integrate.api.nvidia.com/` with provider-side Bearer injection, and a guest read-only `GET https://nvidi-nim.int.exe.xyz/v1/models` returned HTTP 200 with 33 model IDs. Presence of the other provider integrations is attachment evidence only unless a target probe is recorded separately. See [LLM/provider integrations](#llmprovider-integrations-2026-11-21) and [cloud-shell issue #22](https://github.com/TeaShaman-cyber/theseus-cloud-shell/issues/22).
 - **Turso Platform API + libSQL data plane:** exe.dev integration `turso` is attached and keeps the Platform API credential provider-side. The 2026-11-22 Repository Search work verified short-lived DB-token minting, SQLite upload, SQL-over-HTTP readback, and FTS5/`unicode61` queries without persisting a Turso platform credential in the guest. Native ChatGPT Turso MCP is a separate credential/authority surface. See [the Turso route](#turso-platform-api-and-libsql-data-plane-via-exedev) and [cloud-shell issue #30](https://github.com/TeaShaman-cyber/theseus-cloud-shell/issues/30).
 - **Supabase (2026-11-28):** native catalog API integration `supabase` is attached to the governed VM for the isolated Observatory project. Provider-side server credential, REST CRUD and analytical RPC verified; native Supabase MCP independently provides SQL and migrations. See [Supabase REST and MCP](#supabase-rest-and-mcp-2026-11-28).
+- **Qdrant Cloud (2026-12-01):** native `qcloud` 0.37.0 on exe.dev with owner-granted Manage OAuth, native GNOME Secret Service and keychain-only launcher. Management reads and existing healthy cluster verified; independent provider-held database REST proxy attached. No new resource mutation authority inferred. See [Qdrant CLI](#qdrant-cloud-native-cli-and-keychain-2026-12-01) and [cloud-shell #63](https://github.com/TeaShaman-cyber/theseus-cloud-shell/issues/63).
 - **Zenodo:** native provider-held HTTP proxy `zenodo` is attached to the governed VM; authenticated draft list, creation and manuscript file upload/readback verified. See [Zenodo via exe.dev](#zenodo-via-exedev-http-proxy-2026-11-27).
 - **Azure control plane:** official Azure CLI 2.92.0 is installed from the Microsoft Ubuntu repository. Dedicated service principal `theseus-exe-operator` (`appId 9d03ca4c-53e1-4b57-9acf-728d4985457d`) has Azure RBAC `Owner` at subscription scope `/subscriptions/d760fa4b-978b-4b6d-a62e-93b55bc36746`. This is the explicitly authorized full Azure operator identity for the cloud shell; the narrower existing Translator workload identity remains unchanged.
 - **Azure certificate/keyring:** the service-principal private key was generated on this exe.dev VM and never transferred to the laptop or chat. The combined private-key + public-certificate PEM is stored in GNOME Secret Service under `app=theseus, credential=azure-exe-operator`; only the public certificate was uploaded through the already authenticated Windows Azure CLI. Certificate SHA-256 fingerprint is `A8:61:CD:48:39:6A:AF:89:63:D1:E6:15:9A:81:87:F7:DA:F1:2D:D0:AC:96:E4:A6:56:B3:28:5E:DD:FC:AE:86`, expiring 2028-11-06 UTC.
@@ -486,3 +487,73 @@ Use the vendor tool schemas and dry-run before authorized mutations.
 Actual current Scout execution availability remains unverified (historical
 manual dispatch returned HTTP 429). ChatGPT MCP scopes are independent.
 Official docs: https://posthog.com/docs/cli.
+
+## Qdrant Cloud native CLI and keychain (2026-12-01)
+
+Issue [#63](https://github.com/TeaShaman-cyber/theseus-cloud-shell/issues/63).
+Official Linux amd64 qcloud v0.37.0 is installed at
+`~/.local/opt/qcloud-0.37.0/qcloud`, with SHA-256
+`7d0d3e65129958a868eef24975dac7d69d32eda744cbb910c50069756f1bcffb`.
+Release source: https://github.com/qdrant/qcloud-cli/releases/tag/v0.37.0.
+Archive qcloud-linux-amd64.tar.gz SHA-256
+`d70bada3fb644c89e894ec06d7cb03cd92e39581167f325829eea27faf582a47`;
+checksums.txt SHA-256
+`5336fad4af8deb9ebb32377d135923ef564ad478c145c34102863abd6c1fc182`.
+Verify release metadata and vendor checksums before restoring the pinned
+binary; do not use unpinned self-upgrade for a governed installation.
+
+Routine launcher `~/.local/bin/qcloud` (source: [qcloud-keychain](qcloud-keychain))
+forces `QDRANT_CLOUD_TOKEN_STORE=keychain` and uses the pinned binary.
+The CLI itself manages OAuth refresh and Secret Service entries. No
+custom token-copy or refresh implementation. Native metadata under
+`~/.config/qcloud` may persist; token values must remain in the OS
+keychain, not credentials.yaml. Keep management API-key overrides absent.
+The launcher clears inherited API key, account, context, endpoint, config,
+OAuth client, console URL and debug overrides before invoking the native CLI.
+Explicit CLI options remain subject to the project authorization boundary;
+the launcher is not a permission sandbox.
+
+Owner enrollment in a private VM terminal:
+
+```sh
+timeout --foreground 600 ~/.local/bin/qcloud auth login --device --scope manage
+```
+
+Open the official device-verification page, confirm the one-time code and
+select only the intended Qdrant account with the owner-approved access.
+Never print `qcloud auth token` or copy token values into chat or Git.
+Verify with `qcloud auth status --json` (safe selected fields only),
+`qcloud cluster list`, and read-only cluster describe for the expected
+cluster. Check Secret Service metadata and absence of nonempty inline
+token values without displaying credentials. A successful enrollment
+does not authorize future cluster creation, billing, destructive changes
+or broader account access. No real resource mutation needed for acceptance.
+
+Management OAuth, read-only ChatGPT Qdrant Cloud MCP, and the attached
+exe.dev database integration `https://qdrant.int.exe.xyz/` are separate
+authority surfaces. The latter is already verified for read-only
+cluster data API operations; do not duplicate its database key here.
+
+Acceptance on 2026-12-01: owner completed native device OAuth. Fresh
+`qcloud auth status --json` returned logged_in=true, granted_scope=manage,
+expired=false, api_key_set=false, using OAuth context `base-account`
+and production endpoint `grpc.cloud.qdrant.io:443`. The intended account
+matched the previously verified Cloud MCP account. Independent CLI
+`cluster list` and `cluster describe` succeeded for
+`theseus-vector-lab` (HEALTHY, AWS eu-central-1, Qdrant v1.20.2).
+GNOME Secret Service login collection was unlocked; metadata-only
+SearchItems for service=qcloud returned two unlocked items, zero locked.
+Both config.yaml and credentials.yaml are mode 0600. Parsed YAML showed
+one OAuth context, one session with store=keychain, and no nonempty
+inline access/refresh tokens or API key. The login tmux session exited.
+The installed launcher matched its versioned source. Provider Reflection
+still lists the qdrant attachment; GET /collections returned status=ok,
+zero collections. No cluster/data/billing mutation performed.
+
+Disposition: CLI enrollment and authenticated management reads VERIFIED;
+manage scope confirmed, actual management mutations untested and
+subject to explicit project authorization. Refresh after expiry,
+reboot persistence and recovery on another VM remain UNKNOWN.
+The read-only ChatGPT MCP scope is unchanged. For future operations,
+re-probe the target/account and current scope before acting; a free
+cluster is not authority to create further or paid resources. See #63.
