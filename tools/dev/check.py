@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Offline, deterministic Cloud Shell source-contract check. No credentials/network."""
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -12,6 +13,16 @@ NEEDED = [
     "providers/exe-dev/README.md",
     "providers/exe-dev/session_search_drive.py",
     "tests/test_session_search_drive.py",
+    "providers/exe-dev/motherduck_native.py",
+    "tests/test_motherduck_native.py",
+    "providers/exe-dev/managed_scratch.py",
+    "tests/test_managed_scratch.py",
+    "providers/exe-dev/worktree_housekeeping.py",
+    "tests/test_worktree_housekeeping.py",
+    "providers/exe-dev/vercel-keyring",
+    "tests/test_vercel_keyring.py",
+    "providers/exe-dev/posthog-cli-proxy",
+    "tests/test_posthog_cli_proxy.py",
     "providers/sprites/README.md",
     "providers/marcopolo/README.md",
     "modules/github/README.md",
@@ -45,9 +56,10 @@ assert "persist-credentials: false" in map_wf
 assert "SOURCE_SHA" in map_wf
 assert "github.com/TeaShaman-cyber/theseus-research" in (ROOT / "README.md").read_text()
 result = subprocess.run(
-    [sys.executable, "-m", "unittest", "tests.test_session_search_drive"],
+    [sys.executable, "-m", "unittest", "tests.test_session_search_drive", "tests.test_motherduck_native", "tests.test_managed_scratch", "tests.test_worktree_housekeeping", "tests.test_vercel_keyring", "tests.test_posthog_cli_proxy"],
     cwd=ROOT,
+    env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"},
     check=False,
 )
-assert result.returncode == 0, "session search recovery adapter tests failed"
+assert result.returncode == 0, "provider adapter tests failed"
 print(json.dumps({"status": "PASS", "required_paths": len(NEEDED), "map": "non-authoritative", "tests": "PASS"}, sort_keys=True))

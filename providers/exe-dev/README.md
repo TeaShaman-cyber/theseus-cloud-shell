@@ -11,11 +11,15 @@ Observed current state on `theseus-exe-shell-probe`:
 - **Cloudflare (2026-11-20):** exe.dev's `cloudflare` integration is configured and attached to the currently verified VM. Guest Reflection listed its attachment and the credential-injecting proxy returned HTTP 200 from a read-only `GET https://cloudflare.int.exe.xyz/client/v4/accounts`. The independent native ChatGPT Cloudflare connector also successfully listed accounts. These are separate credential and authority surfaces; neither proves the other's mutation permissions. See [Cloudflare via exe.dev proxy](#cloudflare-via-exedev-proxy-2026-11-20).
 - **LLM/provider integrations (2026-11-21):** the primary VM currently exposes attached OpenRouter, BotHub, Groq, and NVIDIA NIM routes through exe.dev integrations. The NVIDIA integration is currently named `nvidi-nim` (configured name), targets `https://integrate.api.nvidia.com/` with provider-side Bearer injection, and a guest read-only `GET https://nvidi-nim.int.exe.xyz/v1/models` returned HTTP 200 with 33 model IDs. Presence of the other provider integrations is attachment evidence only unless a target probe is recorded separately. See [LLM/provider integrations](#llmprovider-integrations-2026-11-21) and [cloud-shell issue #22](https://github.com/TeaShaman-cyber/theseus-cloud-shell/issues/22).
 - **Turso Platform API + libSQL data plane:** exe.dev integration `turso` is attached and keeps the Platform API credential provider-side. The 2026-11-22 Repository Search work verified short-lived DB-token minting, SQLite upload, SQL-over-HTTP readback, and FTS5/`unicode61` queries without persisting a Turso platform credential in the guest. Native ChatGPT Turso MCP is a separate credential/authority surface. See [the Turso route](#turso-platform-api-and-libsql-data-plane-via-exedev) and [cloud-shell issue #30](https://github.com/TeaShaman-cyber/theseus-cloud-shell/issues/30).
+- **Supabase (2026-11-28):** native catalog API integration `supabase` is attached to the governed VM for the isolated Observatory project. Provider-side server credential, REST CRUD and analytical RPC verified; native Supabase MCP independently provides SQL and migrations. See [Supabase REST and MCP](#supabase-rest-and-mcp-2026-11-28).
+- **Vercel (2026-12-02):** native catalog integration `vercel` is attached; provider-held token, user and four team project identities verified through `https://vercel.int.exe.xyz`. Existing keyring-backed CLI and independent ChatGPT MCP remain available. See [Vercel API proxy](#vercel-api-proxy-via-exedev-2026-12-02).
+- **Zenodo:** native provider-held HTTP proxy `zenodo` is attached to the governed VM; authenticated draft list, creation and manuscript file upload/readback verified. See [Zenodo via exe.dev](#zenodo-via-exedev-http-proxy-2026-11-27).
 - **Azure control plane:** official Azure CLI 2.92.0 is installed from the Microsoft Ubuntu repository. Dedicated service principal `theseus-exe-operator` (`appId 9d03ca4c-53e1-4b57-9acf-728d4985457d`) has Azure RBAC `Owner` at subscription scope `/subscriptions/d760fa4b-978b-4b6d-a62e-93b55bc36746`. This is the explicitly authorized full Azure operator identity for the cloud shell; the narrower existing Translator workload identity remains unchanged.
 - **Azure certificate/keyring:** the service-principal private key was generated on this exe.dev VM and never transferred to the laptop or chat. The combined private-key + public-certificate PEM is stored in GNOME Secret Service under `app=theseus, credential=azure-exe-operator`; only the public certificate was uploaded through the already authenticated Windows Azure CLI. Certificate SHA-256 fingerprint is `A8:61:CD:48:39:6A:AF:89:63:D1:E6:15:9A:81:87:F7:DA:F1:2D:D0:AC:96:E4:A6:56:B3:28:5E:DD:FC:AE:86`, expiring 2028-11-06 UTC.
 - **Azure runtime wrapper:** versioned source `providers/exe-dev/az-owner` is projected as `/home/exedev/.local/bin/az-owner`. Every invocation retrieves the PEM from Secret Service, materializes it only below `/run/user/1000`, creates a temporary `AZURE_CONFIG_DIR` on the same tmpfs, performs certificate-based service-principal login for the fixed tenant/subscription, runs the requested `az` command, then removes the temporary PEM and Azure CLI cache. Persistent `~/.azure` is absent after accepted runs.
 - **Azure acceptance:** independent Windows-side readback verified `ServicePrincipal / Owner` at subscription scope. On exe.dev, `az-owner account show` reports the intended enabled subscription/tenant with `user.type=servicePrincipal`, `az-owner resource list` returns the current inventory, and `az-owner role assignment list` reads back `Owner`. After a real VM reboot the GNOME keyring remained unlocked and all checks passed again with `~/.azure` absent and zero `theseus-azure-owner-*` tmpfs leftovers.
-- **Google Drive corpus transport:** Google Cloud SDK 592.0.0 is installed. User OAuth was granted with `gcloud auth login --enable-gdrive-access`. The one-time login staging directory lived under `/run/user/1000` on tmpfs. The resulting Google credential was moved into the existing GNOME Secret Service login keyring.
+- **Google Cloud control plane (2026-12-02):** Google Cloud is a connected cloud platform, alongside Azure. Native Google Cloud SDK 592.0.0 with the governed `gcloud-keyring` launcher provides authenticated CLI and REST access. Project discovery and billing inventory are VERIFIED; service-specific permissions and mutations remain UNKNOWN. See [Google Cloud control plane](#google-cloud-control-plane-2026-12-02) and [cloud-shell issue #72](https://github.com/TeaShaman-cyber/theseus-cloud-shell/issues/72).
+- **Google Drive corpus transport:** The same Google Cloud SDK and user OAuth also support Drive. User OAuth was granted with `gcloud auth login --enable-gdrive-access`. The one-time login staging directory lived under `/run/user/1000` on tmpfs. The resulting Google credential was moved into the existing GNOME Secret Service login keyring.
 - **Keyring-backed gcloud:** canonical runtime helper `/home/exedev/.local/bin/gcloud-keyring` reconstructs the credential-bearing gcloud state only in a temporary directory under `/run/user/1000`, invokes `gcloud` with the explicit stored account, then removes that temporary directory. The security invariant is **no persistent credential/token material in the default gcloud state**; plain diagnostic calls may create empty SQLite schema files under `~/.config/gcloud`. ADC remains absent. Do not use literal file nonexistence as the auth canary.
 - **Drive acceptance:** direct Google Drive API `drive/v3/about` returned HTTP 200 before and after a real VM reboot. Fresh 2026-11-11 readback again confirmed the absolute-path `gcloud-keyring` helper can mint an access token and Drive `/about` returns HTTP 200 without exposing the token. Nested `bash -lc` was observed to reset PATH and hide `~/.local/bin`; use the governed helper path or verify the effective inner-shell PATH. Read-only inspection of default `credentials.db` / `access_tokens.db` found zero credential/token rows; empty schema files are not credential drift.
 - **Grafana Cloud observability:** official Grafana `gcx` 1.7.1 is installed at `/home/exedev/.local/share/theseus/gcx/bin/gcx` and projected as `/home/exedev/.local/bin/gcx`. The archive and extracted binary were checked against the same pinned SHA-256 values already versioned in `TeaShaman-cyber/marcopolo-cookbook` issue #133 / `grafana/gcx.sh`.
@@ -30,6 +34,52 @@ Observed current state on `theseus-exe-shell-probe`:
 - **Known boundary:** the headless keyring unlock uses host-encrypted `systemd-creds` material. Root on this VM can decrypt it; no TPM-backed guarantee is claimed. Reboot persistence is VERIFIED on this host, while pause/cold-resume, VM migration and recovery on a replacement host remain UNKNOWN.
 
 The detailed acceptance trail, including the initial Google helper bug and the later Grafana/gcx reboot acceptance, is recorded in [Theseus Research #112](https://github.com/TeaShaman-cyber/theseus-research/issues/112). Session Search observability design, telemetry privacy, dashboard ownership and TraceQL semantics remain tracked in [Session Search #109](https://github.com/TeaShaman-cyber/theseus-session-search-lab/issues/109).
+
+## Google Cloud control plane (2026-12-02)
+
+**Provider status: CONNECTED / VERIFIED for control-plane discovery.** Google Cloud is a platform-level operator integration from the existing exe.dev VM, not merely a Google Drive transport. No additional MCP server or credential enrollment is needed for the verified route.
+
+| Capability | Observed state |
+| --- | --- |
+| Native Google Cloud CLI | SDK 592.0.0; authenticated project listing VERIFIED |
+| Resource Manager REST API v3 | Authenticated project search HTTP 200; identical four active projects |
+| Cloud Billing read access | One open and one closed billing account; billing enabled for one of four projects |
+| Google Drive API | Separately VERIFIED; existing corpus transport remains unchanged |
+| Individual services, IAM mutation permissions, resource creation | UNKNOWN until scoped probes |
+| Current card status, spend, credits and free-tier eligibility | UNKNOWN |
+
+**Operator route:** ChatGPT → exe.dev MCP → governed VM → `/home/exedev/.local/bin/gcloud-keyring` → Google Cloud CLI or authenticated REST API. Use this launcher rather than a new persistent raw `gcloud` login. Its temporary credential state remains on tmpfs; secrets are never printed or committed. Default credential and access-token databases each contained zero rows; ADC was absent at acceptance.
+
+**Read-only discovery:**
+
+```sh
+/home/exedev/.local/bin/gcloud-keyring projects list
+/home/exedev/.local/bin/gcloud-keyring billing accounts list
+/home/exedev/.local/bin/gcloud-keyring billing projects describe PROJECT_ID
+```
+
+For REST requests, use the launcher's short-lived access token only in process memory or through stdin; never echo it, put it in command arguments, or persist it in logs. The verified REST endpoint was `https://cloudresourcemanager.googleapis.com/v3/projects:search`.
+
+This is a user OAuth identity, not proof of an Azure-equivalent Owner role. Select the intended project explicitly and verify applicable IAM, enabled services, cost and permission before consequential operations. No resources, IAM grants, API enablement, billing changes or new credentials were made during acceptance.
+
+Evidence: [cloud-shell issue #72](https://github.com/TeaShaman-cyber/theseus-cloud-shell/issues/72). The dated observations are not a guarantee of current service availability, billing or token validity. The earlier Drive acceptance and keyring lifecycle constraints above remain applicable.
+
+## Zenodo via exe.dev HTTP proxy (2026-11-27)
+
+The governed VM has an attached native HTTP proxy named `zenodo` targeting `https://zenodo.org/`, with provider-side Bearer injection. Routine unpublished draft operations use `https://zenodo.int.exe.xyz/api/` directly, independent of ChatGPT VZ tool discovery. The existing Vercel adapter remains unchanged.
+
+Read-only acceptance probe:
+
+```sh
+curl -fsS https://reflection.int.exe.xyz/integrations |
+  jq -e '[.integrations[].name] | index("zenodo") != null'
+curl -fsS -H 'Accept: application/vnd.inveniordm.v1+json'   'https://zenodo.int.exe.xyz/api/user/records?size=20' |
+  jq '{total:.hits.total,records:[.hits.hits[]|{id,status,is_published}]}'
+```
+
+Use current InvenioRDM draft endpoints: POST /api/records creates a draft; GET /api/records/{id}/draft independently verifies it; draft files use initialization, content PUT, commit POST and content readback. Search/list indexing may lag creation; never retry a creation before checking its postcondition. Preserve Git as manuscript authority and Zenodo as its archive projection. Publication, destructive changes and new credential authority remain separate explicit approval boundaries.
+
+Verified in [cloud-shell #39](https://github.com/TeaShaman-cyber/theseus-cloud-shell/issues/39): credential provisioned through owner-approved Desktop Commander Review Panel and native exe.dev stdin, no raw token in guest or Git; attached integration, existing draft reads, new unpublished preprint draft and byte-identical manuscript file readback. See [research #141](https://github.com/TeaShaman-cyber/theseus-research/issues/141) for manuscript-specific evidence. The reused credential's full scopes were not re-inventoried; no publication capability was exercised. Reboot/migration persistence not independently tested for this integration.
 
 ## Cloudflare via exe.dev proxy (2026-11-20)
 
@@ -53,6 +103,16 @@ printf 'cloudflare_attachment=present cloudflare_accounts_http=%s\n' "$status"
 
 **Observed disposition (2026-11-20):** `VM_RUNNING=VERIFIED`; `CLOUDFLARE_CONFIGURED=VERIFIED`; `CLOUDFLARE_ATTACHED=VERIFIED`; `GUEST_PROXY_ACCOUNTS_HTTP_200=VERIFIED`; `NATIVE_CHATGPT_ACCOUNT_LIST=VERIFIED_INDEPENDENT`; `MUTATION_SCOPES=UNKNOWN_NOT_TESTED`; `PERSISTENCE_AFTER_VM_REPLACEMENT=UNKNOWN_NOT_TESTED`.
 
+
+### Account-owned workload tokens for GitHub Actions (2026-11-28)
+
+The existing Cloudflare proxy also successfully provisioned a dedicated
+Radar Read account token, verified its exact policy and direct API access,
+and transferred the value to GitHub Actions Secrets via native gh stdin.
+See [Cloudflare account token recipe](cloudflare-account-token-recipe.md)
+for the reusable procedure, credential lifecycle and failure boundaries.
+This is a later, narrower mutation receipt, not proof of arbitrary
+Cloudflare administration or a change to the historical 2026-11-20 receipt.
 
 ## LLM/provider integrations (2026-11-21)
 
@@ -172,6 +232,84 @@ Sources: [ADX free cluster](https://learn.microsoft.com/azure/data-explorer/star
 [graph operators](https://learn.microsoft.com/kusto/query/graph-operators?view=azure-data-explorer).
 Research owner: [Repository Search #131](https://github.com/TeaShaman-cyber/theseus-repo-search-lab/issues/131).
 
+### Free ADX role enrollment and Vercel Preview federation (2026-12-02)
+
+**Avoid repeated owner interaction.** ARM Owner and Kusto data-plane roles
+are independent. Free ADX is not an ordinary subscription-managed ARM
+cluster; a missing ARM cluster inventory is not proof of missing ADX.
+Database User cannot grant another principal Viewer. Do not elevate the
+workbench operator merely to enroll a dedicated reader.
+
+For an explicitly authorized workload identity, read back its Azure identity
+and exact federated credential using the governed CLI. For Vercel, verify
+the actual project OIDC configuration and use an exact issuer, audience,
+project and environment subject (Preview only in this experiment). No
+wildcard trust, production permission, client secret, or paid cluster upgrade
+is needed. Configuration readback is not proof of a successful token exchange.
+
+**Owner handoff:** if the database grant returns 403, inspect the existing
+principal inventory before concluding which authority is missing. In the
+observed case, the workbench was Database User and the owner was a Microsoft
+Account administrator. Device-code login failed with AADSTS530035
+(BlockedBySecurityDefaults); the temporary CLI cache was removed.
+Microsoft documents device-code blocking for new tenants with security
+defaults from 2026-07-01. Do not disable security defaults, repeat the same
+failed flow, transfer user tokens, or request broader roles.
+
+Use the official Kusto query editor with the owner's normal interactive
+sign-in and MFA. A documented UI deep link to the exact cluster/database
+can prefill the reviewed KQL with URL-encoded query text and
+`autorun=false`; management commands require deliberate execution.
+Show the owner the intended database, identity and role before execution.
+The approved operation in this case was one additive database Viewer grant,
+not a replacement of existing roles. Resolve the managed identity's current
+client ID and tenant ID from Azure, not historical receipts. Do not commit
+live tenant, identity or cluster values to this guide. See Microsoft's
+[principal syntax](https://learn.microsoft.com/en-us/kusto/management/reference-security-principals?view=azure-data-explorer)
+and [database role management](https://learn.microsoft.com/en-us/kusto/management/manage-database-security-roles?view=azure-data-explorer).
+
+**Independent readback:** use a reviewed repository-native read-only witness
+with bounded output, not repeated long inline Python/SQL payloads. Validate
+the response shape, match the exact principal and require the expected role
+without extra roles in the inspected database inventory. Missing, malformed
+or inaccessible results are not success. The Repo Search witness
+`research/stateless-serving/verify_kusto_viewer.py` returned VERIFIED for
+exactly Database repository_search Viewer; five focused tests and 923
+repository tests passed, with 35 Preview tests passing. The original
+multi-line tool call was rejected by the host; shorter ordinary probes
+worked, but payload length as the cause remains UNKNOWN. Keep normal
+operations bounded and versioned for reproducibility, never as a way to
+circumvent a security refusal. Distinguish tool rejection from ADX 403.
+
+**Acceptance boundary:** identity, federation configuration and database
+Viewer assignment were independently verified. Hosted Vercel token exchange,
+query parity and denial of non-Preview identities were not verified in this
+receipt. Do not infer end-to-end readiness from role configuration alone.
+
+Sources: [Entra security defaults](https://learn.microsoft.com/entra/fundamentals/security-defaults#block-device-code-flow),
+[ADX UI deep links](https://learn.microsoft.com/en-us/kusto/api/rest/deeplink?view=azure-data-explorer),
+[free ADX feature comparison](https://learn.microsoft.com/azure/data-explorer/start-for-free#feature-comparison),
+[Repo Search #123 receipt](https://github.com/TeaShaman-cyber/theseus-repo-search-lab/issues/123#issuecomment-7354360372),
+[versioned witness](https://github.com/TeaShaman-cyber/theseus-repo-search-lab/blob/a9d891e74035feecccd893f54d893a1005c1e32c/research/stateless-serving/verify_kusto_viewer.py).
+
+## MotherDuck native DuckDB via exe.dev (2026-11-25)
+
+The attached HTTP Proxy integration `motherduck` targets `https://api.motherduck.com`; exe.dev retains and injects the permanent Bearer credential. Native DuckDB uses a temporary 300-second Read/Write token from the REST API, not an MCP relay. No separate keyring or permanent VM credential is needed.
+
+Run trusted, reviewed SQL files with the governed launcher from the checked-out repository:
+
+```sh
+python3 providers/exe-dev/motherduck_native.py my_db /absolute/path/to/query.sql
+```
+
+The launcher requires the verified single-user account shape (one active human user, no pagination; otherwise it fails closed). It mints a uniquely named token through the provider proxy, gives it to DuckDB only in the child environment, uses temporary HOME/XDG paths on tmpfs, disables core dumps and skips the CLI init file. It imposes a 240-second subprocess timeout, revokes the exact minted token and independently checks absence; ambiguous mint outcomes are reconciled by unique name without reissuing POST. Output is CSV buffered until successful execution and cleanup. Driver error details are suppressed because they may contain credentials. Do not use untrusted SQL or SQL that exports credentials. The temporary token still has the user's read/write authority while valid; tmpfs and revocation do not prove forensic erasure. A hard termination or unavailable cleanup API may leave the token valid until its requested expiry. Reconcile before retrying an ambiguous stateful SQL operation.
+
+**Live acceptance:** local DuckDB 1.5.5 connected to MotherDuck 1.5.6 and read `my_db`. A local 399,960-byte ZSTD Parquet fixture of 100,000 synthetic graph edges was loaded using `CREATE TABLE ... AS SELECT * FROM read_parquet(...)`. A fresh native connection and the separate official ChatGPT MCP both returned 100,000 rows, 100,000 distinct source IDs, and zero formula/NULL/domain mismatches. The unique test table was dropped and catalog readback returned zero remaining tables of that name; the local fixture was removed. No existing table was changed. This is an ingestion-path acceptance, not a benchmark or proof that a complete RH corpus fits the account or the launcher's timeout.
+
+**Status:** `REST_PROXY=VERIFIED`; `NATIVE_DUCKDB=VERIFIED`; `PARQUET_100K_INGEST=VERIFIED`; `SEPARATE_CHATGPT_MCP=VERIFIED`; `FULL_CORPUS_INGEST=UNKNOWN`.
+
+Evidence: [Cloud Shell #32](https://github.com/TeaShaman-cyber/theseus-cloud-shell/issues/32), [Repository Search #131](https://github.com/TeaShaman-cyber/theseus-repo-search-lab/issues/131). Vendor API: [create token](https://motherduck.com/docs/sql-reference/rest-api/users-create-token/), [revoke token](https://motherduck.com/docs/sql-reference/rest-api/users-delete-token/).
+
 ### Routing summary: direct MCP vs provider-native control
 
 The current control model is intentionally two-layered:
@@ -261,3 +399,299 @@ Large recovery projection/evidence objects are staged through the adapter's boun
 stage-file uploads bounded chunks, independently downloads the resulting object, verifies exact size/SHA, deletes the temporary readback copy, and prints only bounded public-safe status metadata. The mode-0600 receipt contains the private Drive ID/size/SHA needed to assemble the subsequent publish spec. Staging never updates the current recovery pointer; publish remains the only pointer-promotion path.
 
 Provider-specific Drive IDs, hashes, private filenames, OAuth tokens and corpus contents are never printed by the adapter or committed here. Accepted evidence remains authority; Drive remains private recovery transport.
+
+## Independent model consultation (Brain CLI)
+
+See [Brain CLI installation and operating contract](../../modules/brain/README.md)
+and the [measured comparison](../../research/advisor-cli/README.md).
+Use the pinned user-local executable with the explicit Nous, OpenRouter or BotHub profile; no copied
+provider credentials, model aliases or automatic retries. This is an optional
+advisory route, not a default model, a worker runtime or a verification gate.
+
+
+## Supabase REST and MCP (2026-11-28)
+
+Scope: isolated `theseus-observatory` project, Frankfurt, PostgreSQL 17.12,
+creation quote USD 0/month. Authority and workload research:
+[Observatory #35](https://github.com/TeaShaman-cyber/theseus-public-observatory/issues/35).
+The native catalog API integration is named `supabase` on the verified VM.
+Re-probe attachment and the target project rather than assuming this name or
+billing status remains current.
+
+- Owner configures Supabase (API) with the intended project ref and a server-side
+  secret API key. Keep the secret in exe.dev's credential boundary, never in
+  browser code, repository files, chat, guest environment or logs.
+  The secret key bypasses RLS: treat every process on an attached VM as
+  privileged for the project. Scope attachment to the intended VM. Do not
+  expose the proxy through a public application or attach it indiscriminately.
+- A publishable key only provides anonymous/client access; initial auth health
+  HTTP 200 did not establish server-side capability. REST root returned HTTP 401
+  with that key. Owner recreated the integration with a secret key; actual
+  auth health and REST OpenAPI root then returned HTTP 200.
+- Guest route: `https://supabase.int.exe.xyz/rest/v1/<table>` and
+  `/rest/v1/rpc/<function>`. The provider injects credentials. No key is
+  needed in curl or client headers. Restrict grants, enable RLS on exposed
+  tables, use security-invoker functions with explicit EXECUTE grants, and
+  revoke default public/anon/authenticated access unless required.
+- Native Supabase MCP is a separate authority domain: SQL, migrations and
+  extension administration. It is not a guest SQL transport. REST permits
+  table operations and explicit RPCs, not arbitrary SQL text.
+- Acceptance: [CRUD receipt](https://github.com/TeaShaman-cyber/theseus-public-observatory/issues/35#issuecomment-7239354260).
+  POST 201, GET/PATCH/DELETE 200, independent SQL readback, test table removed.
+  Analytical RPC fixture JOIN + partitioned LAG returned all four exact rows
+  (HTTP 200, 106 ms guest wall); no broad SQL-execution RPC was installed.
+- Autonomous scheduler canary: pg_cron 1.6.4 and pg_net 0.20.4 enabled.
+  A 10-second one-shot job ran successfully and self-unscheduled; one public
+  GitHub API GET returned HTTP 200. Independent REST readback matched the
+  request ID. Temporary table/RPC removed and job absence verified. Extensions
+  and migration/run history remain. Persist durable probe receipts explicitly;
+  pg_net responses are transient. This is a capability test, not a guarantee
+  of scheduling precision or continuous operation on the free plan.
+  [Scheduler receipt](https://github.com/TeaShaman-cyber/theseus-public-observatory/issues/35#issuecomment-7239482533).
+- A separate native `db:supabase` PostgreSQL broker is **not needed currently**.
+  Revisit only for an evidenced requirement such as arbitrary guest SQL,
+  interactive transactions, COPY, or tooling that cannot use REST/RPC.
+  CI credentials and GitHub integration remain separate from VM and MCP
+  credentials; no assumption of CI authorization from these tests.
+
+Vendor references: [API keys](https://supabase.com/docs/guides/api/api-keys),
+[database functions](https://supabase.com/docs/guides/database/functions),
+[Cron](https://supabase.com/docs/guides/cron),
+[pg_net](https://supabase.com/docs/guides/database/extensions/pg_net).
+
+## Vercel native CLI and keyring (2026-11-28)
+
+Issue [#55](https://github.com/TeaShaman-cyber/theseus-cloud-shell/issues/55).
+Vercel CLI 68.0.0 (Node 22.23.5 on this VM) is installed at
+`~/.local/opt/vercel-68.0.0/node_modules/.bin/vercel`. For routine work use
+`~/.local/bin/vercel` (source: [vercel-keyring](vercel-keyring)), not the raw
+CLI. The wrapper uses the same GNOME Secret Service login keyring as gh/gcloud,
+with its own `app=theseus credential=vercel-cli-oauth` record. No Vercel
+account token, default home auth.json or project secrets are needed.
+OAuth access and refresh state is reconstructed only in private tmpfs,
+serialized with flock and written back after CLI rotation even when the
+command fails. Telemetry is disabled; ordinary temporary state is removed.
+If keyring writeback fails, the new state is retained in private tmpfs for
+owner recovery; never print it. Host-root trust and reboot/migration
+limitations remain as documented above.
+
+For owner-authorized initial enrollment or reauthorization, use the pinned
+raw CLI with `--global-config` pointing at a new mode-0700 tmpfs directory
+under `/run/user/$(id -u)`. In a tmux session use
+`timeout --foreground 600` around the native `vercel login` command;
+ordinary timeout creates a background process group and this CLI can stop
+on terminal input (observed SIGTTIN-like stopped state). Share only the
+official device approval URL/code with the owner. After successful
+`whoami`, use `secret-tool store` with the auth.json file on stdin, verify
+the installed wrapper with `whoami`, then remove the exact staging directory.
+Do not log credential values, pass them as arguments, or copy the laptop
+credential. Use a fresh device authorization rather than an old code.
+
+Acceptance: identity `teashaman-cyber`, team `semyon-s-nakama` on Hobby,
+four existing projects enumerated. Live wrapper readback succeeded; synthetic
+tests cover cleanup, rotation on failed command and rejection of auth
+overrides. Real token expiry/refresh and reboot persistence for this particular
+CLI have not yet been exercised. ChatGPT Vercel MCP remains an independent
+already-connected route; official get-started setup was checked, so no
+duplicate agent plugin or MCP registration was necessary. At the original
+2026-11-28 enrollment the catalog Vercel API proxy was not attached.
+It has since been independently enrolled and verified; see below.
+No project was created, linked, deployed or modified by the CLI enrollment.
+
+## Vercel API proxy via exe.dev (2026-12-02)
+
+Issue [#70](https://github.com/TeaShaman-cyber/theseus-cloud-shell/issues/70),
+following [#55](https://github.com/TeaShaman-cyber/theseus-cloud-shell/issues/55).
+The owner used the ready-made Vercel catalog template in exe.dev Integrations
+and supplied the access token directly to the provider. No custom HTTP
+proxy or new OAuth enrollment was required. The credential is separate from
+the keyring-backed CLI OAuth state and the ChatGPT Vercel MCP connection.
+exe.dev holds and injects the token; no token value is needed in guest commands.
+
+Live acceptance on `theseus-exe-shell-probe`: both provider integration
+inventory and guest Reflection listed `vercel` (type catalog).
+Authenticated read-only API calls returned the expected user
+`teashaman-cyber` and all four project IDs in team `semyon-s-nakama`,
+matching the independent ChatGPT MCP inventory. These checks do not prove
+write privileges, token expiry, billing plan changes, or replacement-VM
+attachment.
+
+For read-only discovery and REST automation from the attached VM:
+
+```bash
+curl -fsS --max-time 15 https://reflection.int.exe.xyz/integrations |
+  jq -e '[.integrations[].name] | index("vercel") != null'
+curl -fsS --max-time 20 https://vercel.int.exe.xyz/v2/user |
+  jq '{username:.user.username}'
+curl -fsS --max-time 20 \
+  'https://vercel.int.exe.xyz/v9/projects?limit=20&teamId=team_3sFOXp5V5U43gViffB3RIeiu' |
+  jq '{projects:[.projects[]|{name,id}],pagination}'
+```
+
+Team ID above is the observed target, not a universal default; revalidate
+identity and target before operations. API endpoints are versioned per path.
+The catalog token is account/team-wide, not a per-project credential;
+do not infer authorization for a mutation from a successful read.
+
+Use the proxy for direct REST operations when it is the thinnest route,
+the existing `~/.local/bin/vercel` wrapper for native build/link/deploy
+workflows, and the independent ChatGPT Vercel MCP for supported direct
+operations. Do not copy tokens between the three routes or replace a working
+authorization merely because a different route fails. The proxy is a
+management-plane convenience, not a runtime dependency of an application
+deployed to Vercel. No project, deployment, billing or integration settings
+were changed during this verification.
+
+## Supabase native CLI (2026-11-28)
+
+Issue [#57](https://github.com/TeaShaman-cyber/theseus-cloud-shell/issues/57).
+Supabase CLI 3.4.0 is pinned in
+`~/.local/opt/supabase-3.4.0/node_modules/.bin/supabase`, exposed via
+`~/.local/bin/supabase`. Installed using npm with Node 22; no local Docker
+stack is required for the remote management/SQL operations verified here.
+
+Owner enrollment: native `supabase login --no-browser --name theseus-exe-dev`
+in a private VM terminal (for tmux use `timeout --foreground 600`).
+The owner opens the official browser link, then enters the one-time
+verification code in that same terminal. The CLI provisions a management
+access token and stores it using its own native GNOME Secret Service support.
+No custom keyring wrapper is required. Keyring item metadata and unlocked
+collection were verified; default plaintext fallback
+`~/.supabase/access-token` was absent. No token value was read into chat,
+Git, logs or arguments. Do not confuse this management token with the
+provider-held project server API key. Reboot persistence and token expiry
+have not been tested for this CLI. Account login can authorize more than
+one project; restrict commands to the explicitly intended target.
+
+Verified read-only commands (CLI v3 uses local by default for SQL):
+
+```sh
+supabase projects list
+supabase db query --remote=zqdgntltouekxizeuwrm --read-only 'select count(*) from public.observatory_journal'
+supabase db advisors --remote=zqdgntltouekxizeuwrm --type security --level warn
+supabase functions list --remote=zqdgntltouekxizeuwrm
+```
+
+Acceptance: eight journal rows, four verified sync executions, latest
+14:00:00.789404 UTC. Advisors returned the existing pg_net public-schema
+warning. Functions list was empty. SQL worked without an environment access
+token, project link, database password or additional db broker. CLI v3.4.0
+help confirms `functions deploy --use-api` for server-side bundling without
+Docker; deployment itself is not yet tested. Hosted changes require explicit
+confirmation; do not use automatic approval outside authorized scope.
+
+Important target distinction: CLI inventory lists `theseus-observatory`
+(`zqdgntltouekxizeuwrm`, original organization) and a separate
+`supabase-sky-pillar` (`aopazdiywkjlsuysyqvs`, Vercel Marketplace
+organization). Never assume Vercel workspace variables target the observatory.
+Check runtime target before enabling any function writes. No change was made
+to either database, Vercel integration or project link in this enrollment.
+REST/RPC remains the data plane; native MCP remains an independent management
+surface. Use native CLI for versioned development/diagnostics and explicit
+remote SQL. No additional database credential broker is needed for this use.
+
+References: [CLI login](https://supabase.com/docs/reference/cli/supabase-login),
+[CLI v3 target changes](https://supabase.com/changelog/supabase-cli-v3).
+
+## SonarQube Cloud native CLI (2026-11-29)
+
+Issue [#60](https://github.com/TeaShaman-cyber/theseus-cloud-shell/issues/60).
+Official Linux x86-64 SonarQube CLI 1.13.1 (distribution 1.13.1.18209)
+is installed at `~/.local/share/sonarqube-cli/bin/sonar`, exposed through
+`~/.local/bin/sonar`. Vendor-published SHA-256 verified:
+`b2e3facf6038514c846f7c3cfa2b7cf0a0761c8b052fc5b76fe424cdfbc9c9b7`.
+No shell profile edits, local MCP container, hooks or credential wrapper.
+
+Owner enrollment uses the vendor's interactive browser login in a private
+exe.dev terminal:
+
+```sh
+SONARQUBE_CLI_DISABLE_BROWSER=true ~/.local/bin/sonar auth login -o teashaman-cyber
+```
+
+The CLI offers the official browser URL and a native token-entry fallback.
+The owner completes the flow privately; do not relay tokens through chat.
+The exact owner-selected completion mechanism was not observed. The CLI
+subsequently verified the EU endpoint and organization, with source
+`OS Keychain`, including a fresh invocation without token environment
+overrides. GNOME Secret Service login collection was unlocked. No token
+value was retrieved. A real VM reboot on 2026-11-29 changed the kernel boot
+ID; the first probe preceded user D-Bus readiness. After normal startup,
+GNOME Secret Service was unlocked and the CLI authenticated via OS Keychain
+without another login. Project inventory (18) and issue query (144 total)
+passed again; GitHub CLI authentication also remained valid.
+
+Read-only acceptance:
+
+```sh
+~/.local/bin/sonar auth status
+~/.local/bin/sonar list projects
+~/.local/bin/sonar list issues -p TeaShaman-cyber_theseus-session-search-lab --page-size 1
+```
+
+Inventory returned 18 projects; issue search returned one row of 144.
+ChatGPT's SonarQube MCP is a separate authenticated runtime. No provider
+proxy or new QA gate is required. Use existing project authorization for
+targeted operations; do not modify findings or analysis configuration merely
+because CLI access works. Rollback: native logout, then remove the exact
+CLI symlink and binary if no longer required.
+
+Reference: [vendor CLI authentication source](https://github.com/SonarSource/sonarqube-cli/blob/1.13.1.18209/src/core/auth/token.ts).
+
+## PostHog native CLI via existing provider proxy (2026-11-30)
+
+Issue [#16](https://github.com/TeaShaman-cyber/theseus-cloud-shell/issues/16);
+reviewer evidence consumer [research #144](https://github.com/TeaShaman-cyber/theseus-research/issues/144).
+Official `@posthog/cli@0.20.2`, installed under
+`~/.local/opt/posthog-cli-0.20.2` using the existing Node 24.20.0.
+Reproduce with that Node on PATH:
+`npm install --prefix "$HOME/.local/opt/posthog-cli-0.20.2" --save-exact --no-audit --no-fund @posthog/cli@0.20.2`.
+Registry integrity: sha512-cBWCiuCvR18Y6Y9v81o5NgeNylDXr32qBeQYmEl/DvxDxVelbuquY+YHGdVwWUKzwqBm9jZdzYHIVZwdvDXm1w==.
+
+Project the reviewed `posthog-cli-proxy` as `~/.local/bin/posthog-cli`.
+It uses the already-attached PostHog provider proxy at
+`https://posthog.int.exe.xyz`, fixed project 649512. The CLI requires a
+nonempty credential setting; the literal placeholder is not a real key.
+Provider injects the actual authorization, so no additional keyring item
+or browser login is needed. The wrapper clears inherited environment
+credentials and rejects normal CLI target/auth override flags; it is not
+a sandbox or permission boundary. Do not send secrets as tool arguments.
+Actual permissions remain provider-held. Keep TLS verification enabled.
+
+Read-only acceptance:
+```sh
+posthog-cli --version
+posthog-cli api search 'scout-config-list|scout-runs-list'
+posthog-cli api info scout-config-list
+posthog-cli api call scout-config-list '{}'
+posthog-cli api call scout-runs-list '{"skill_name":"signals-scout-local-lab-mutants","limit":5}'
+```
+
+The existing Scout remains disabled and emit=false. No new Scout run,
+publication, scheduling or credential expansion follows from installation.
+Use the vendor tool schemas and dry-run before authorized mutations.
+Actual current Scout execution availability remains unverified (historical
+manual dispatch returned HTTP 429). ChatGPT MCP scopes are independent.
+Official docs: https://posthog.com/docs/cli.
+
+## 365SMS credential enrollment — pending acceptance (2026-12-02)
+
+Tracking: [#68](https://github.com/TeaShaman-cyber/theseus-cloud-shell/issues/68).
+The owner enrolled an API credential privately in the existing GNOME Secret
+Service using an interactive tmux session. An independent lookup with output
+discarded confirmed the item exists; the enrollment session has closed.
+No credential value is part of this repository or the operational receipt.
+
+The vendor API uses query authentication; generic exe.dev HTTP-proxy help
+documents header injection, not arbitrary credential query injection.
+No provider proxy or new service was installed. DNS and HTTPS origin
+reachability were observed from the existing VM (HTTP 200, TLS verify 0).
+This does not establish authenticated API reachability.
+
+**Status:** enrollment VERIFIED; API authentication and account balance UNKNOWN.
+An authenticated balance attempt was blocked by the ChatGPT tool layer before
+an upstream response was observed. Root cause remains UNKNOWN. No paid or
+activation operations were performed by this workflow. No reusable adapter
+has been accepted; do not mark #68 complete or treat enrollment as service
+acceptance. Keep the existing credential private; no re-enrollment is needed
+merely because the API verification remains pending.
