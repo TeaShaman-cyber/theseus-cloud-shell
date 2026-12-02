@@ -12,6 +12,7 @@ Observed current state on `theseus-exe-shell-probe`:
 - **LLM/provider integrations (2026-11-21):** the primary VM currently exposes attached OpenRouter, BotHub, Groq, and NVIDIA NIM routes through exe.dev integrations. The NVIDIA integration is currently named `nvidi-nim` (configured name), targets `https://integrate.api.nvidia.com/` with provider-side Bearer injection, and a guest read-only `GET https://nvidi-nim.int.exe.xyz/v1/models` returned HTTP 200 with 33 model IDs. Presence of the other provider integrations is attachment evidence only unless a target probe is recorded separately. See [LLM/provider integrations](#llmprovider-integrations-2026-11-21) and [cloud-shell issue #22](https://github.com/TeaShaman-cyber/theseus-cloud-shell/issues/22).
 - **Turso Platform API + libSQL data plane:** exe.dev integration `turso` is attached and keeps the Platform API credential provider-side. The 2026-11-22 Repository Search work verified short-lived DB-token minting, SQLite upload, SQL-over-HTTP readback, and FTS5/`unicode61` queries without persisting a Turso platform credential in the guest. Native ChatGPT Turso MCP is a separate credential/authority surface. See [the Turso route](#turso-platform-api-and-libsql-data-plane-via-exedev) and [cloud-shell issue #30](https://github.com/TeaShaman-cyber/theseus-cloud-shell/issues/30).
 - **Supabase (2026-11-28):** native catalog API integration `supabase` is attached to the governed VM for the isolated Observatory project. Provider-side server credential, REST CRUD and analytical RPC verified; native Supabase MCP independently provides SQL and migrations. See [Supabase REST and MCP](#supabase-rest-and-mcp-2026-11-28).
+- **Vercel (2026-12-02):** native catalog integration `vercel` is attached; provider-held token, user and four team project identities verified through `https://vercel.int.exe.xyz`. Existing keyring-backed CLI and independent ChatGPT MCP remain available. See [Vercel API proxy](#vercel-api-proxy-via-exedev-2026-12-02).
 - **Zenodo:** native provider-held HTTP proxy `zenodo` is attached to the governed VM; authenticated draft list, creation and manuscript file upload/readback verified. See [Zenodo via exe.dev](#zenodo-via-exedev-http-proxy-2026-11-27).
 - **Azure control plane:** official Azure CLI 2.92.0 is installed from the Microsoft Ubuntu repository. Dedicated service principal `theseus-exe-operator` (`appId 9d03ca4c-53e1-4b57-9acf-728d4985457d`) has Azure RBAC `Owner` at subscription scope `/subscriptions/d760fa4b-978b-4b6d-a62e-93b55bc36746`. This is the explicitly authorized full Azure operator identity for the cloud shell; the narrower existing Translator workload identity remains unchanged.
 - **Azure certificate/keyring:** the service-principal private key was generated on this exe.dev VM and never transferred to the laptop or chat. The combined private-key + public-certificate PEM is stored in GNOME Secret Service under `app=theseus, credential=azure-exe-operator`; only the public certificate was uploaded through the already authenticated Windows Azure CLI. Certificate SHA-256 fingerprint is `A8:61:CD:48:39:6A:AF:89:63:D1:E6:15:9A:81:87:F7:DA:F1:2D:D0:AC:96:E4:A6:56:B3:28:5E:DD:FC:AE:86`, expiring 2028-11-06 UTC.
@@ -350,10 +351,54 @@ tests cover cleanup, rotation on failed command and rejection of auth
 overrides. Real token expiry/refresh and reboot persistence for this particular
 CLI have not yet been exercised. ChatGPT Vercel MCP remains an independent
 already-connected route; official get-started setup was checked, so no
-duplicate agent plugin or MCP registration was necessary. The exe.dev
-catalog Vercel API proxy uses a separate account/team access token and is
-not attached; native OAuth CLI satisfies the current requirement without it.
-No project was created, linked, deployed or modified by this enrollment.
+duplicate agent plugin or MCP registration was necessary. At the original
+2026-11-28 enrollment the catalog Vercel API proxy was not attached.
+It has since been independently enrolled and verified; see below.
+No project was created, linked, deployed or modified by the CLI enrollment.
+
+## Vercel API proxy via exe.dev (2026-12-02)
+
+Issue [#70](https://github.com/TeaShaman-cyber/theseus-cloud-shell/issues/70),
+following [#55](https://github.com/TeaShaman-cyber/theseus-cloud-shell/issues/55).
+The owner used the ready-made Vercel catalog template in exe.dev Integrations
+and supplied the access token directly to the provider. No custom HTTP
+proxy or new OAuth enrollment was required. The credential is separate from
+the keyring-backed CLI OAuth state and the ChatGPT Vercel MCP connection.
+exe.dev holds and injects the token; no token value is needed in guest commands.
+
+Live acceptance on `theseus-exe-shell-probe`: both provider integration
+inventory and guest Reflection listed `vercel` (type catalog).
+Authenticated read-only API calls returned the expected user
+`teashaman-cyber` and all four project IDs in team `semyon-s-nakama`,
+matching the independent ChatGPT MCP inventory. These checks do not prove
+write privileges, token expiry, billing plan changes, or replacement-VM
+attachment.
+
+For read-only discovery and REST automation from the attached VM:
+
+```bash
+curl -fsS --max-time 15 https://reflection.int.exe.xyz/integrations |
+  jq -e '[.integrations[].name] | index("vercel") != null'
+curl -fsS --max-time 20 https://vercel.int.exe.xyz/v2/user |
+  jq '{username:.user.username}'
+curl -fsS --max-time 20 \
+  'https://vercel.int.exe.xyz/v9/projects?limit=20&teamId=team_3sFOXp5V5U43gViffB3RIeiu' |
+  jq '{projects:[.projects[]|{name,id}],pagination}'
+```
+
+Team ID above is the observed target, not a universal default; revalidate
+identity and target before operations. API endpoints are versioned per path.
+The catalog token is account/team-wide, not a per-project credential;
+do not infer authorization for a mutation from a successful read.
+
+Use the proxy for direct REST operations when it is the thinnest route,
+the existing `~/.local/bin/vercel` wrapper for native build/link/deploy
+workflows, and the independent ChatGPT Vercel MCP for supported direct
+operations. Do not copy tokens between the three routes or replace a working
+authorization merely because a different route fails. The proxy is a
+management-plane convenience, not a runtime dependency of an application
+deployed to Vercel. No project, deployment, billing or integration settings
+were changed during this verification.
 
 ## Supabase native CLI (2026-11-28)
 
