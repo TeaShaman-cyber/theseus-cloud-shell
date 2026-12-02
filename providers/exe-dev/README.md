@@ -180,6 +180,118 @@ The small management re-probe from the earlier 2026-11-07 section remains approp
 **Current disposition:** `TURSO_INTEGRATION_ATTACHED=VERIFIED`; `PLATFORM_API=VERIFIED`; `DB_TOKEN_MINT=VERIFIED`; `SQL_OVER_HTTP=VERIFIED`; `SQLITE_UPLOAD=VERIFIED`; `FTS5_UNICODE61=VERIFIED`; `REMOTE_TEMP_FTS5VOCAB=UNAVAILABLE_OBSERVED`; `NATIVE_CHATGPT_TURSO_MCP=VERIFIED_SEPARATE_SURFACE`.
 
 Evidence / coordination: [theseus-cloud-shell#6](https://github.com/TeaShaman-cyber/theseus-cloud-shell/issues/6), [theseus-cloud-shell#30](https://github.com/TeaShaman-cyber/theseus-cloud-shell/issues/30), [Repository Search #132](https://github.com/TeaShaman-cyber/theseus-repo-search-lab/issues/132), and merged [Repository Search PR #133](https://github.com/TeaShaman-cyber/theseus-repo-search-lab/pull/133).
+## Azure Data Explorer (Kusto) via existing az-owner (2026-11-25)
+
+For the free ADX research cluster, reuse the existing certificate-backed
+`/home/exedev/.local/bin/az-owner` wrapper. No new permanent token,
+HTTP proxy, custom MCP or login is required for ordinary data-plane operations.
+The cluster URI is runtime configuration; do not commit it or credentials.
+
+```sh
+# CLUSTER = exact verified HTTPS Kusto cluster URI, DB = intended database.
+az-owner rest --method post --url "$CLUSTER/v2/rest/query" \
+  --resource "$CLUSTER" --headers Content-Type=application/json \
+  --body "$(jq -n --arg db "$DB" --rawfile csl query.kql '{db:$db,csl:$csl}')" \
+  --only-show-errors -o json
+
+# For an authorized management command in a reviewed KQL file:
+az-owner rest --method post --url "$CLUSTER/v1/rest/mgmt" \
+  --resource "$CLUSTER" --headers Content-Type=application/json \
+  --body "$(jq -n --arg db "$DB" --rawfile csl command.kql '{db:$db,csl:$csl}')" \
+  --only-show-errors -o json
+```
+
+Use the documented absolute wrapper path if PATH is masked. Inspect full
+query response frames, including completion/errors, before accepting results;
+HTTP 200 alone is insufficient. Read back state after authorized mutations.
+The wrapper obtains Entra credentials for the requested cluster audience and
+cleans its temporary CLI state; no access token needs to be copied into chat.
+
+**Verified:** initial valid-token query returned HTTP 403; after the cluster
+owner granted the existing service principal Database User on
+`repository_search`, fresh `print canary=42` and
+`.show database repository_search principal roles` succeeded. Native
+`az-owner rest` then returned exact edges (1,2),(2,3) for
+`datatable(s:long,t:long)[1,2,2,3] | make-graph s --> t with_node_id=key |
+graph-match (a)-[e]->(b) project src=a.key, dst=b.key`, and `.show tables`
+returned an empty inventory. This verifies small transient graph support on
+the actual free cluster; not full corpus performance or every graph operator.
+
+**Authority:** Azure subscription Owner does not imply ADX Database Admin.
+Database User can read the database and create/administer its own tables
+and functions; granting roles to other principals and creating new databases
+may require additional authority. Do not infer or escalate it. Free cluster
+creation is a separate Microsoft user web flow; do not use paid ARM
+provisioning as a substitute. For new cloud resources record ownership,
+source, exact target and retirement before creation per housekeeping.
+A future MCP is an optional interface, not a way to bypass database roles.
+The free cluster is for public mathematical artifacts, not private history.
+
+Sources: [ADX free cluster](https://learn.microsoft.com/azure/data-explorer/start-for-free),
+[RBAC](https://learn.microsoft.com/kusto/access-control/role-based-access-control?view=azure-data-explorer),
+[graph operators](https://learn.microsoft.com/kusto/query/graph-operators?view=azure-data-explorer).
+Research owner: [Repository Search #131](https://github.com/TeaShaman-cyber/theseus-repo-search-lab/issues/131).
+
+### Free ADX role enrollment and Vercel Preview federation (2026-12-02)
+
+**Avoid repeated owner interaction.** ARM Owner and Kusto data-plane roles
+are independent. Free ADX is not an ordinary subscription-managed ARM
+cluster; a missing ARM cluster inventory is not proof of missing ADX.
+Database User cannot grant another principal Viewer. Do not elevate the
+workbench operator merely to enroll a dedicated reader.
+
+For an explicitly authorized workload identity, read back its Azure identity
+and exact federated credential using the governed CLI. For Vercel, verify
+the actual project OIDC configuration and use an exact issuer, audience,
+project and environment subject (Preview only in this experiment). No
+wildcard trust, production permission, client secret, or paid cluster upgrade
+is needed. Configuration readback is not proof of a successful token exchange.
+
+**Owner handoff:** if the database grant returns 403, inspect the existing
+principal inventory before concluding which authority is missing. In the
+observed case, the workbench was Database User and the owner was a Microsoft
+Account administrator. Device-code login failed with AADSTS530035
+(BlockedBySecurityDefaults); the temporary CLI cache was removed.
+Microsoft documents device-code blocking for new tenants with security
+defaults from 2026-07-01. Do not disable security defaults, repeat the same
+failed flow, transfer user tokens, or request broader roles.
+
+Use the official Kusto query editor with the owner's normal interactive
+sign-in and MFA. A documented UI deep link to the exact cluster/database
+can prefill the reviewed KQL with URL-encoded query text and
+`autorun=false`; management commands require deliberate execution.
+Show the owner the intended database, identity and role before execution.
+The approved operation in this case was one additive database Viewer grant,
+not a replacement of existing roles. Resolve the managed identity's current
+client ID and tenant ID from Azure, not historical receipts. Do not commit
+live tenant, identity or cluster values to this guide. See Microsoft's
+[principal syntax](https://learn.microsoft.com/en-us/kusto/management/reference-security-principals?view=azure-data-explorer)
+and [database role management](https://learn.microsoft.com/en-us/kusto/management/manage-database-security-roles?view=azure-data-explorer).
+
+**Independent readback:** use a reviewed repository-native read-only witness
+with bounded output, not repeated long inline Python/SQL payloads. Validate
+the response shape, match the exact principal and require the expected role
+without extra roles in the inspected database inventory. Missing, malformed
+or inaccessible results are not success. The Repo Search witness
+`research/stateless-serving/verify_kusto_viewer.py` returned VERIFIED for
+exactly Database repository_search Viewer; five focused tests and 923
+repository tests passed, with 35 Preview tests passing. The original
+multi-line tool call was rejected by the host; shorter ordinary probes
+worked, but payload length as the cause remains UNKNOWN. Keep normal
+operations bounded and versioned for reproducibility, never as a way to
+circumvent a security refusal. Distinguish tool rejection from ADX 403.
+
+**Acceptance boundary:** identity, federation configuration and database
+Viewer assignment were independently verified. Hosted Vercel token exchange,
+query parity and denial of non-Preview identities were not verified in this
+receipt. Do not infer end-to-end readiness from role configuration alone.
+
+Sources: [Entra security defaults](https://learn.microsoft.com/entra/fundamentals/security-defaults#block-device-code-flow),
+[ADX UI deep links](https://learn.microsoft.com/en-us/kusto/api/rest/deeplink?view=azure-data-explorer),
+[free ADX feature comparison](https://learn.microsoft.com/azure/data-explorer/start-for-free#feature-comparison),
+[Repo Search #123 receipt](https://github.com/TeaShaman-cyber/theseus-repo-search-lab/issues/123#issuecomment-7354360372),
+[versioned witness](https://github.com/TeaShaman-cyber/theseus-repo-search-lab/blob/a9d891e74035feecccd893f54d893a1005c1e32c/research/stateless-serving/verify_kusto_viewer.py).
+
 ## MotherDuck native DuckDB via exe.dev (2026-11-25)
 
 The attached HTTP Proxy integration `motherduck` targets `https://api.motherduck.com`; exe.dev retains and injects the permanent Bearer credential. Native DuckDB uses a temporary 300-second Read/Write token from the REST API, not an MCP relay. No separate keyring or permanent VM credential is needed.
