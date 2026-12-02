@@ -18,7 +18,8 @@ Observed current state on `theseus-exe-shell-probe`:
 - **Azure certificate/keyring:** the service-principal private key was generated on this exe.dev VM and never transferred to the laptop or chat. The combined private-key + public-certificate PEM is stored in GNOME Secret Service under `app=theseus, credential=azure-exe-operator`; only the public certificate was uploaded through the already authenticated Windows Azure CLI. Certificate SHA-256 fingerprint is `A8:61:CD:48:39:6A:AF:89:63:D1:E6:15:9A:81:87:F7:DA:F1:2D:D0:AC:96:E4:A6:56:B3:28:5E:DD:FC:AE:86`, expiring 2028-11-06 UTC.
 - **Azure runtime wrapper:** versioned source `providers/exe-dev/az-owner` is projected as `/home/exedev/.local/bin/az-owner`. Every invocation retrieves the PEM from Secret Service, materializes it only below `/run/user/1000`, creates a temporary `AZURE_CONFIG_DIR` on the same tmpfs, performs certificate-based service-principal login for the fixed tenant/subscription, runs the requested `az` command, then removes the temporary PEM and Azure CLI cache. Persistent `~/.azure` is absent after accepted runs.
 - **Azure acceptance:** independent Windows-side readback verified `ServicePrincipal / Owner` at subscription scope. On exe.dev, `az-owner account show` reports the intended enabled subscription/tenant with `user.type=servicePrincipal`, `az-owner resource list` returns the current inventory, and `az-owner role assignment list` reads back `Owner`. After a real VM reboot the GNOME keyring remained unlocked and all checks passed again with `~/.azure` absent and zero `theseus-azure-owner-*` tmpfs leftovers.
-- **Google Drive corpus transport:** Google Cloud SDK 592.0.0 is installed. User OAuth was granted with `gcloud auth login --enable-gdrive-access`. The one-time login staging directory lived under `/run/user/1000` on tmpfs. The resulting Google credential was moved into the existing GNOME Secret Service login keyring.
+- **Google Cloud control plane (2026-12-02):** Google Cloud is a connected cloud platform, alongside Azure. Native Google Cloud SDK 592.0.0 with the governed `gcloud-keyring` launcher provides authenticated CLI and REST access. Project discovery and billing inventory are VERIFIED; service-specific permissions and mutations remain UNKNOWN. See [Google Cloud control plane](#google-cloud-control-plane-2026-12-02) and [cloud-shell issue #72](https://github.com/TeaShaman-cyber/theseus-cloud-shell/issues/72).
+- **Google Drive corpus transport:** The same Google Cloud SDK and user OAuth also support Drive. User OAuth was granted with `gcloud auth login --enable-gdrive-access`. The one-time login staging directory lived under `/run/user/1000` on tmpfs. The resulting Google credential was moved into the existing GNOME Secret Service login keyring.
 - **Keyring-backed gcloud:** canonical runtime helper `/home/exedev/.local/bin/gcloud-keyring` reconstructs the credential-bearing gcloud state only in a temporary directory under `/run/user/1000`, invokes `gcloud` with the explicit stored account, then removes that temporary directory. The security invariant is **no persistent credential/token material in the default gcloud state**; plain diagnostic calls may create empty SQLite schema files under `~/.config/gcloud`. ADC remains absent. Do not use literal file nonexistence as the auth canary.
 - **Drive acceptance:** direct Google Drive API `drive/v3/about` returned HTTP 200 before and after a real VM reboot. Fresh 2026-11-11 readback again confirmed the absolute-path `gcloud-keyring` helper can mint an access token and Drive `/about` returns HTTP 200 without exposing the token. Nested `bash -lc` was observed to reset PATH and hide `~/.local/bin`; use the governed helper path or verify the effective inner-shell PATH. Read-only inspection of default `credentials.db` / `access_tokens.db` found zero credential/token rows; empty schema files are not credential drift.
 - **Grafana Cloud observability:** official Grafana `gcx` 1.7.1 is installed at `/home/exedev/.local/share/theseus/gcx/bin/gcx` and projected as `/home/exedev/.local/bin/gcx`. The archive and extracted binary were checked against the same pinned SHA-256 values already versioned in `TeaShaman-cyber/marcopolo-cookbook` issue #133 / `grafana/gcx.sh`.
@@ -33,6 +34,35 @@ Observed current state on `theseus-exe-shell-probe`:
 - **Known boundary:** the headless keyring unlock uses host-encrypted `systemd-creds` material. Root on this VM can decrypt it; no TPM-backed guarantee is claimed. Reboot persistence is VERIFIED on this host, while pause/cold-resume, VM migration and recovery on a replacement host remain UNKNOWN.
 
 The detailed acceptance trail, including the initial Google helper bug and the later Grafana/gcx reboot acceptance, is recorded in [Theseus Research #112](https://github.com/TeaShaman-cyber/theseus-research/issues/112). Session Search observability design, telemetry privacy, dashboard ownership and TraceQL semantics remain tracked in [Session Search #109](https://github.com/TeaShaman-cyber/theseus-session-search-lab/issues/109).
+
+## Google Cloud control plane (2026-12-02)
+
+**Provider status: CONNECTED / VERIFIED for control-plane discovery.** Google Cloud is a platform-level operator integration from the existing exe.dev VM, not merely a Google Drive transport. No additional MCP server or credential enrollment is needed for the verified route.
+
+| Capability | Observed state |
+| --- | --- |
+| Native Google Cloud CLI | SDK 592.0.0; authenticated project listing VERIFIED |
+| Resource Manager REST API v3 | Authenticated project search HTTP 200; identical four active projects |
+| Cloud Billing read access | One open and one closed billing account; billing enabled for one of four projects |
+| Google Drive API | Separately VERIFIED; existing corpus transport remains unchanged |
+| Individual services, IAM mutation permissions, resource creation | UNKNOWN until scoped probes |
+| Current card status, spend, credits and free-tier eligibility | UNKNOWN |
+
+**Operator route:** ChatGPT → exe.dev MCP → governed VM → `/home/exedev/.local/bin/gcloud-keyring` → Google Cloud CLI or authenticated REST API. Use this launcher rather than a new persistent raw `gcloud` login. Its temporary credential state remains on tmpfs; secrets are never printed or committed. Default credential and access-token databases each contained zero rows; ADC was absent at acceptance.
+
+**Read-only discovery:**
+
+```sh
+/home/exedev/.local/bin/gcloud-keyring projects list
+/home/exedev/.local/bin/gcloud-keyring billing accounts list
+/home/exedev/.local/bin/gcloud-keyring billing projects describe PROJECT_ID
+```
+
+For REST requests, use the launcher's short-lived access token only in process memory or through stdin; never echo it, put it in command arguments, or persist it in logs. The verified REST endpoint was `https://cloudresourcemanager.googleapis.com/v3/projects:search`.
+
+This is a user OAuth identity, not proof of an Azure-equivalent Owner role. Select the intended project explicitly and verify applicable IAM, enabled services, cost and permission before consequential operations. No resources, IAM grants, API enablement, billing changes or new credentials were made during acceptance.
+
+Evidence: [cloud-shell issue #72](https://github.com/TeaShaman-cyber/theseus-cloud-shell/issues/72). The dated observations are not a guarantee of current service availability, billing or token validity. The earlier Drive acceptance and keyring lifecycle constraints above remain applicable.
 
 ## Zenodo via exe.dev HTTP proxy (2026-11-27)
 
