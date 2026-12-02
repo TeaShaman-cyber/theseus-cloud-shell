@@ -486,3 +486,25 @@ Use the vendor tool schemas and dry-run before authorized mutations.
 Actual current Scout execution availability remains unverified (historical
 manual dispatch returned HTTP 429). ChatGPT MCP scopes are independent.
 Official docs: https://posthog.com/docs/cli.
+
+## 365SMS credential enrollment — pending acceptance (2026-12-02)
+
+Tracking: [#68](https://github.com/TeaShaman-cyber/theseus-cloud-shell/issues/68).
+The owner enrolled an API credential privately in the existing GNOME Secret
+Service using an interactive tmux session. An independent lookup with output
+discarded confirmed the item exists; the enrollment session has closed.
+No credential value is part of this repository or the operational receipt.
+
+The vendor API uses query authentication; generic exe.dev HTTP-proxy help
+documents header injection, not arbitrary credential query injection.
+No provider proxy or new service was installed. DNS and HTTPS origin
+reachability were observed from the existing VM (HTTP 200, TLS verify 0).
+This does not establish authenticated API reachability.
+
+**Status:** enrollment VERIFIED; API authentication and account balance UNKNOWN.
+An authenticated balance attempt was blocked by the ChatGPT tool layer before
+an upstream response was observed. Root cause remains UNKNOWN. No paid or
+activation operations were performed by this workflow. No reusable adapter
+has been accepted; do not mark #68 complete or treat enrollment as service
+acceptance. Keep the existing credential private; no re-enrollment is needed
+merely because the API verification remains pending.
