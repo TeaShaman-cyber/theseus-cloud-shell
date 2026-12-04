@@ -695,3 +695,20 @@ activation operations were performed by this workflow. No reusable adapter
 has been accepted; do not mark #68 complete or treat enrollment as service
 acceptance. Keep the existing credential private; no re-enrollment is needed
 merely because the API verification remains pending.
+
+## CodeRabbit operator access (2026-12-04)
+
+Tracking: [Theseus Research #150](https://github.com/TeaShaman-cyber/theseus-research/issues/150).
+
+Official CodeRabbit CLI 0.9.8 is installed on the primary exe.dev VM. The US-region User API key is enrolled in GNOME Secret Service under `app=theseus, credential=coderabbit-user`. No provider HTTP proxy is required. ChatGPT's independent CodeRabbit MCP connection is also verified.
+
+For authenticated CLI API reads use Bash and the existing keyring entry, without printing or persisting the key:
+
+```bash
+"$HOME/.local/bin/coderabbit" api --api-key-file <(secret-tool lookup app theseus credential coderabbit-user) me
+"$HOME/.local/bin/coderabbit" api --api-key-file <(secret-tool lookup app theseus credential coderabbit-user) repositories list
+````
+
+Both commands passed on 2026-12-04. The sole installed repository was `TeaShaman-cyber/theseus-session-search-lab`. MCP independently read usage, configuration and PR review status. Always match the reviewed SHA to the current PR head. A green check alone is not proof of completed review.
+
+User-key API writes and plan-specific entitlements remain unverified. Local working-tree review and CLI OAuth are outside the current PR QA scope. Do not request another login or API key merely to use the verified operator route. Never expose the key in logs, chat, source or command arguments. No reboot acceptance has been performed for this credential.
