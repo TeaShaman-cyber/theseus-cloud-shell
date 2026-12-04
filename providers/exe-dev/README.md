@@ -13,6 +13,7 @@ Observed current state on `theseus-exe-shell-probe`:
 - **Turso Platform API + libSQL data plane:** exe.dev integration `turso` is attached and keeps the Platform API credential provider-side. The 2026-11-22 Repository Search work verified short-lived DB-token minting, SQLite upload, SQL-over-HTTP readback, and FTS5/`unicode61` queries without persisting a Turso platform credential in the guest. Native ChatGPT Turso MCP is a separate credential/authority surface. See [the Turso route](#turso-platform-api-and-libsql-data-plane-via-exedev) and [cloud-shell issue #30](https://github.com/TeaShaman-cyber/theseus-cloud-shell/issues/30).
 - **Supabase (2026-11-28):** native catalog API integration `supabase` is attached to the governed VM for the isolated Observatory project. Provider-side server credential, REST CRUD and analytical RPC verified; native Supabase MCP independently provides SQL and migrations. See [Supabase REST and MCP](#supabase-rest-and-mcp-2026-11-28).
 - **Vercel (2026-12-02):** native catalog integration `vercel` is attached; provider-held token, user and four team project identities verified through `https://vercel.int.exe.xyz`. Existing keyring-backed CLI and independent ChatGPT MCP remain available. See [Vercel API proxy](#vercel-api-proxy-via-exedev-2026-12-02).
+- **Layerbase (2026-12-04):** provider-held HTTP proxy `layerbase` attached to the governed VM; authenticated account and inventory readback, Free quota and DuckDB PGWire TLS verified. See [Layerbase control plane](#layerbase-control-plane-2026-12-04).
 - **Zenodo:** native provider-held HTTP proxy `zenodo` is attached to the governed VM; authenticated draft list, creation and manuscript file upload/readback verified. See [Zenodo via exe.dev](#zenodo-via-exedev-http-proxy-2026-11-27).
 - **Azure control plane:** official Azure CLI 2.92.0 is installed from the Microsoft Ubuntu repository. Dedicated service principal `theseus-exe-operator` (`appId 9d03ca4c-53e1-4b57-9acf-728d4985457d`) has Azure RBAC `Owner` at subscription scope `/subscriptions/d760fa4b-978b-4b6d-a62e-93b55bc36746`. This is the explicitly authorized full Azure operator identity for the cloud shell; the narrower existing Translator workload identity remains unchanged.
 - **Azure certificate/keyring:** the service-principal private key was generated on this exe.dev VM and never transferred to the laptop or chat. The combined private-key + public-certificate PEM is stored in GNOME Secret Service under `app=theseus, credential=azure-exe-operator`; only the public certificate was uploaded through the already authenticated Windows Azure CLI. Certificate SHA-256 fingerprint is `A8:61:CD:48:39:6A:AF:89:63:D1:E6:15:9A:81:87:F7:DA:F1:2D:D0:AC:96:E4:A6:56:B3:28:5E:DD:FC:AE:86`, expiring 2028-11-06 UTC.
@@ -712,3 +713,44 @@ For authenticated CLI API reads use Bash and the existing keyring entry, without
 Both commands passed on 2026-12-04. The sole installed repository was `TeaShaman-cyber/theseus-session-search-lab`. MCP independently read usage, configuration and PR review status. Always match the reviewed SHA to the current PR head. A green check alone is not proof of completed review.
 
 User-key API writes and plan-specific entitlements remain unverified. Local working-tree review and CLI OAuth are outside the current PR QA scope. Do not request another login or API key merely to use the verified operator route. Never expose the key in logs, chat, source or command arguments. No reboot acceptance has been performed for this credential.
+
+
+## Layerbase control plane (2026-12-04)
+
+**CONNECTED / VERIFIED** for the selected exe.dev VM. The owner enrolled a
+native HTTP proxy named `layerbase` targeting `https://cloud.layerbase.dev`,
+with provider-side Bearer injection, attached only to the governed VM.
+No personal API key is required in the guest. The user's browser VM terminal
+is Bash, not the exe.dev account command console; native `integrations add`
+is not executable there. For enrollment use the authenticated
+[Integrations UI](https://exe.dev/integrations). Do not embed keys in
+command strings or copy them from ChatGPT OAuth.
+
+After selecting and verifying the live VM, run from a current checkout:
+
+```bash
+python3 -B providers/exe-dev/layerbase_probe.py
+```
+
+This bounded read-only check verifies Reflection attachment, authenticated
+`GET /v1/me`, and `GET /v1/databases`. It outputs only plan, counts,
+creation quota and status, never raw identity, API key metadata, database
+credentials or connection strings. Initial verified result: Free, one
+database, one of five monthly programmatic creates used.
+
+Repository Search pilot (#341): `repo-search-graphs`, DuckDB 1.5.6 behind
+Duckgres, PGWire via native psql with TLS verify-full. Lentil and Veil
+exact graph parity verified; no other existing backend replaced.
+Database connection material remains distinct from the account API key.
+The pilot uses owner access only from the governed operator runtime; the
+production reader credential boundary remains unqualified. Do not copy
+the account API key or owner connection into Vercel. Vendor documents
+write-capable HTTP keys; database-scoped does not establish read-only.
+No new permission, automated branch creation, keep-alive or paid plan.
+Shared region placement is provider-selected; no EU-only claim.
+
+Operator use can rely on the verified HTTP proxy and standard psql; a
+separate CLI login or installation is not needed for this route.
+Reference: [#76](https://github.com/TeaShaman-cyber/theseus-cloud-shell/issues/76),
+[Repo Search #341](https://github.com/TeaShaman-cyber/theseus-repo-search-lab/issues/341),
+[vendor serverless docs](https://layerbase.com/docs/cloud/serverless-edge).
