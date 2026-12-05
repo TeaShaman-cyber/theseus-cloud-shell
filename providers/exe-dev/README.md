@@ -131,6 +131,66 @@ A read-only guest probe of `/v1/models` returned HTTP 200 and 33 model IDs. This
 
 Evidence / coordination: [cloud-shell issue #22](https://github.com/TeaShaman-cyber/theseus-cloud-shell/issues/22).
 
+## NanoGPT subscription inference (2026-12-05)
+
+**Verified on both `theseus-exe-shell-probe` and `theseus-reviewer-lab`.**
+The owner attached the native exe.dev HTTP proxy `nanogpt` to both VMs,
+targeting `https://api.nano-gpt.com` with provider-side Bearer injection.
+No separate guest API key or coding agent is required. Use the existing
+exe.dev MCP for interactive shell access and direct HTTP from the reviewer VM.
+
+- OpenAI-compatible inference base: `https://nanogpt.int.exe.xyz/api/v1`.
+- Included-model catalog: `GET /api/subscription/v1/models`.
+- Authenticated quota and billing policy: `GET /api/subscription/v1/usage`.
+
+Before inference, verify the live attachment and subscription policy:
+
+```bash
+curl -fsS --max-time 12 https://reflection.int.exe.xyz/integrations |
+  jq -e 'any(.integrations[]; .name == "nanogpt")'
+curl -fsS --max-time 15 https://nanogpt.int.exe.xyz/api/subscription/v1/usage |
+  jq -e '.active == true and .allowOverage == false and
+    .routing.billingMode == "subscription_only" and
+    .routing.paidSpendPolicyAllowsBalance == false and
+    .routing.paidOverageEnabled == false and
+    .routing.subscriptionQuotaAvailable == true'
+curl -fsS --max-time 15 https://nanogpt.int.exe.xyz/api/subscription/v1/models |
+  jq -r '.data[].id'
+```
+
+A bounded CLI inference canary (after these checks and confirmation that
+the model is included):
+
+```bash
+curl -fsS --max-time 90 https://nanogpt.int.exe.xyz/api/v1/chat/completions \
+  -H 'Content-Type: application/json' \
+  --data '{"model":"moonshotai/kimi-k2.7-code","messages":[{"role":"user","content":"Reply with exactly NANOGPT_OK and nothing else."}],"max_tokens":64,"stream":false}' |
+  jq -e '{content:.choices[0].message.content,finish:.choices[0].finish_reason,cost:.usage.cost} |
+    select(.content=="NANOGPT_OK" and .finish=="stop" and .cost==0)'
+```
+
+**Observed acceptance:** active subscription, 60 million weekly input
+quota units, subscription-only billing with balance spending and overage
+disabled; catalog 299 IDs. Direct Kimi K2.7 Code inference returned the
+expected marker and reported USD 0 independently on both VMs (55 and
+48 total tokens, respectively). These are dated observations, not a
+guarantee of future quota or model availability. Do not select paid
+providers or override billing; stop if subscription policy or quota fails.
+Official terms remain applicable to personal/noncommercial use.
+
+**Scope:** direct API / curl is the accepted interface for this task.
+The unnecessary NanoGPT-specific OpenCode config created during the
+initial smoke test was removed from the primary VM after exact hash
+verification; the preexisting executable was not installed or modified by
+this task. No standalone NanoGPT MCP server, new runtime or additional
+credential is needed. Production reviewer configuration, CI integration,
+other models' inference, and reboot persistence remain unverified here.
+
+Evidence: [cloud-shell issue #78](https://github.com/TeaShaman-cyber/theseus-cloud-shell/issues/78).
+Vendor references: [subscription usage](https://docs.nano-gpt.com/api-reference/endpoint/subscription-usage),
+[models](https://docs.nano-gpt.com/api-reference/endpoint/models),
+[billing policy](https://docs.nano-gpt.com/api-reference/miscellaneous/billing-override).
+
 ## Neon SQL via provider proxy (2026-11-07)
 
 Route: `ChatGPT -> exe.dev MCP run_vm_command -> verified VM -> https://neon.int.exe.xyz -> Neon management API -> ephemeral connection URI -> /bin/psql -> PostgreSQL`.
