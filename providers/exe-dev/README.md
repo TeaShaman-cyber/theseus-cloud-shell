@@ -2,6 +2,8 @@
 
 Status on 2026-11-11: **preferred governed Linux shell candidate**. Live plan/trial/billing state is not inferred from historical trial timing and must be reprobed through an authorized current account surface when it matters. Existing VM `theseus-exe-shell-probe` has been the verified working target; always use `list_vms` before action rather than treating that name as permanent authority.
 
+For workload credentials, see [scoped workload credential enrollment](workload-credential-enrollment.md): provider-supported enrollment, preservation and independent acceptance.
+
 ## Current infrastructure
 
 Observed current state on `theseus-exe-shell-probe`:
