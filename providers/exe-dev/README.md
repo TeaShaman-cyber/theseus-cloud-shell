@@ -855,3 +855,47 @@ separate CLI login or installation is not needed for this route.
 Reference: [#76](https://github.com/TeaShaman-cyber/theseus-cloud-shell/issues/76),
 [Repo Search #341](https://github.com/TeaShaman-cyber/theseus-repo-search-lab/issues/341),
 [vendor serverless docs](https://layerbase.com/docs/cloud/serverless-edge).
+
+## Shared Node.js runtime lanes (#84)
+
+The native noninteractive guest PATH may put distro Node 18 ahead of any
+user-installed runtime. Install pinned Node 22 and 24 once per Linux x86-64
+guest, without replacing distro packages or existing user/service executables:
+
+```sh
+sudo ./providers/exe-dev/install-node-runtimes.sh
+./providers/exe-dev/test-node-runtimes.sh
+```
+
+The installer verifies official Node.js archive SHA-256 pins, stores each
+version under `/opt/theseus/node/v<version>`, and installs explicit launchers
+in `/usr/local/bin`. Pins: v22.23.5 and v24.23.0; archive checksums are in the
+installer, from https://nodejs.org/dist/v22.23.5/SHASUMS256.txt and
+https://nodejs.org/dist/v24.23.0/SHASUMS256.txt.
+
+Use the project-required lane, for example:
+
+```sh
+node22 --version
+npm22 --version
+node24 --version
+npm24 --version
+with-node22 npm ci
+with-node24 npm test
+with-node24 sh -c 'node --version && npm --version'
+```
+
+The `with-node*` launchers prepend the corresponding runtime directory for
+the whole command and its children. The npm/npx aliases also select matching
+Node, not the distro interpreter. Bare `node` is intentionally unchanged;
+do not rely on it in a noninteractive guest command. No daemon, profile
+rewrite, project dependency sharing, or service restart is required.
+Project lockfiles still govern dependencies and native addon ABI compatibility.
+Use native npm cache or locked project installs rather than downloading Node
+through npx for each worktree.
+
+For updates, review version and official SHA-256 pins together, rerun the
+live acceptance, and retain old runtime versions until their consumers are
+retired. For rollback, stop using the explicit launchers; existing distro and
+user-local Node paths are unchanged. Retire the exact eight launcher files
+and the two versioned directories only after checking ownership and consumers.
