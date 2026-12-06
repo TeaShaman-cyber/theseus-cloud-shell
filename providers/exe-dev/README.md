@@ -899,3 +899,46 @@ live acceptance, and retain old runtime versions until their consumers are
 retired. For rollback, stop using the explicit launchers; existing distro and
 user-local Node paths are unchanged. Retire the exact eight launcher files
 and the two versioned directories only after checking ownership and consumers.
+
+## Shared development tools and native MCP discovery (#86)
+
+Run `theseus-doctor` first when a tool or cloud authorization appears absent.
+The native noninteractive PATH differs from the interactive shell. The explicit
+entry `theseus-run COMMAND` selects Node 22 and shared user toolchains; use
+`theseus-run with-node24 COMMAND` for Node 24. Bare distro node/cargo/python
+are intentionally not replaced.
+
+After the Node runtime installer (#84), as the ordinary exedev user:
+
+```sh
+./providers/exe-dev/install-shared-tools.sh
+./providers/exe-dev/test-shared-tools.sh
+theseus-run npm --version
+theseus-run with-node24 npm --version
+az-owner account show
+```
+
+This reuses uv-managed Python 3.11.18, 3.13.18, 3.14.10 and distro Python
+3.12; Ruff 0.17.6; locked Biome 2.6.6 and pnpm 11.3.0; ShellCheck 0.11.0;
+rustup 1.29.3 / Rust 1.100.1 (minimal); elan 4.2.3 / Lean 4.28.0 as the
+fallback default (project lean-toolchain overrides). Existing tool managers
+are reused rather than overwritten. New QA npm installs are in
+`~/.local/opt/theseus-shared-tools`, pnpm uses its normal shared store.
+SpecD 0.2.0 uses the same pinned shared-cache recipe as Repo Search at
+eff27ed59049a311d13d99226fac2ffe819b3df9, in shared-tools/specd, with Node 22
+and a native SQLite smoke check. Existing repository-specific installs are
+not changed; native ABI and exact lock/runtime keys still matter. Old
+cache targets may be retired only after their worktree consumers are gone.
+Do not replace a project's pinned dependencies with global QA CLI versions.
+
+The existing Azure and Google wrappers are also discoverable through
+/usr/local/bin (ordinary exedev only). The installer assumes their separately
+governed enrollment has already occurred; no new authorization or persistent
+credential store is created. **For Azure use az-owner, not raw az login.**
+A raw CLI auth error is not a diagnosis of the governed credential state.
+The default toolchain install uses official pinned checksums for new manager
+and ShellCheck downloads; existing working managers are reused. The installer
+does not overwrite conflicting launcher names. To update an existing launcher,
+review and migrate the exact old installed source before replacing it.
+Rollback: stop using theseus-run and retire only verified owned launchers
+and unused versioned tools. No service restarts or distro package changes.

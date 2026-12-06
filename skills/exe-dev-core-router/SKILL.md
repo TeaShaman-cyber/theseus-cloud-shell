@@ -54,6 +54,10 @@ When a provider-native integration already supplies the required credential boun
 
 When a current provider adapter defines a **governed wrapper** (for example a keyring-backed or tmpfs-backed CLI launcher), use the adapter as the mechanics authority rather than bypassing it with the raw CLI. Do not encode mutable account IDs, secrets, Drive IDs, integration counts or wrapper internals in this skill.
 
+## Shared toolchain discovery
+
+On the managed guest, run `theseus-doctor` before diagnosing a missing CLI or cloud login. Use `theseus-run COMMAND` for the shared toolchain PATH (Node 22), or `theseus-run with-node24 COMMAND` for Node 24. The repository's exact runtime pins still govern. For Azure use the existing `az-owner` wrapper, now PATH-visible; do not run raw `az login` to repair a presumed authentication failure. Use `gcloud-keyring` for the existing governed Google route. If discovery is unavailable, consult current provider notes rather than assuming authorization is missing.
+
 ## Runtime and repository QA
 
 Do not assume the VM default interpreter/toolchain satisfies a repository contract. Before QA, packaging or migration:
