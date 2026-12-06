@@ -17,7 +17,7 @@ for name in python3.11 python3.13 python3.14 ruff biome pnpm specd elan lean lak
 done
 uv python install 3.11.18 3.13.18 3.14.10
 if [ ! -x "$HOME/.local/bin/ruff" ]; then
-    uv tool install ruff==0.17.6
+    uv tool install --no-build ruff==0.17.6
 fi
 test "$("$HOME/.local/bin/ruff" --version)" = 'ruff 0.17.6'
 if ! cmp -s "$src/package.json" "$root/package.json" || ! cmp -s "$src/package-lock.json" "$root/package-lock.json" ||
