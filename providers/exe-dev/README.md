@@ -180,6 +180,45 @@ guarantee of future quota or model availability. Do not select paid
 providers or override billing; stop if subscription policy or quota fails.
 Official terms remain applicable to personal/noncommercial use.
 
+**Subscription quota accounting (verified 2026-12-06):** the weekly
+60 million allowance is measured in weighted input-token units, not
+necessarily raw input tokens. Cached input counts in full; output on
+included models does not consume the input allowance. The
+[subscription page](https://nano-gpt.com/subscription) lists models
+with a 2x multiplier; the list may change. Examples at verification time:
+
+| Exact model ID | Quota multiplier |
+|---|---:|
+| `deepseek/deepseek-v4.1-flash-1017:thinking` | 1x |
+| `xiaomi/mimo-v2.6-pro` | 1x |
+| `moonshotai/kimi-k2.7-code` | 2x |
+| `z-ai/glm-5.4:thinking` | 2x |
+
+In isolated subscription-only experiments, GLM reported 235262 input
+tokens and consumed 470524 quota units; Kimi reported 3662 and consumed
+7324. MiMo and DeepSeek Flash matched raw input at 1x. These are expected
+weighted debits, not duplicate monetary billing. All reported inference
+costs were zero. Evidence:
+[model-usage-lab #30](https://github.com/TeaShaman-cyber/theseus-model-usage-lab/issues/30#issuecomment-7455537307).
+
+Keep raw `usage.prompt_tokens`, measured account quota delta, expected
+multiplier with dated source, and reported monetary cost separate.
+For isolated requests, expected quota debit is raw input multiplied by
+the applicable tariff. Concurrent account activity invalidates direct
+per-request attribution from balance snapshots. An unknown multiplier
+must remain unknown; do not assume 1x or hardcode this dated list as
+an enduring tariff. Recheck the official subscription terms and live
+subscription eligibility before budgeting.
+
+The read-only `GET /api/subscription/v1/models?detailed=true` returned
+the four exact model IDs but no explicit subscription multiplier in
+their records at verification time. The
+[model catalog API documentation](https://docs.nano-gpt.com/api-reference/endpoint/models)
+does not establish a stable multiplier field. Until machine-readable
+metadata is documented, use dated vendor evidence and observed quota
+deltas, not inferred monetary pricing. All existing subscription-only
+admission checks and the no-paid-fallback boundary remain unchanged.
+
 **Scope:** direct API / curl is the accepted interface for this task.
 The unnecessary NanoGPT-specific OpenCode config created during the
 initial smoke test was removed from the primary VM after exact hash
