@@ -16,6 +16,7 @@ Observed current state on `theseus-exe-shell-probe`:
 - **Supabase (2026-11-28):** native catalog API integration `supabase` is attached to the governed VM for the isolated Observatory project. Provider-side server credential, REST CRUD and analytical RPC verified; native Supabase MCP independently provides SQL and migrations. See [Supabase REST and MCP](#supabase-rest-and-mcp-2026-11-28).
 - **Vercel (2026-12-02):** native catalog integration `vercel` is attached; provider-held token, user and four team project identities verified through `https://vercel.int.exe.xyz`. Existing keyring-backed CLI and independent ChatGPT MCP remain available. See [Vercel API proxy](#vercel-api-proxy-via-exedev-2026-12-02).
 - **Layerbase (2026-12-04):** provider-held HTTP proxy `layerbase` attached to the governed VM; authenticated account and inventory readback, Free quota and DuckDB PGWire TLS verified. See [Layerbase control plane](#layerbase-control-plane-2026-12-04).
+- **Phonix and Mat3ra (2026-12-07):** owner-enrolled scientific HTTP proxies; Phonix archive download and checksums verified, Mat3ra MCP read-only discovery verified. See [scientific integrations](#scientific-data-and-compute-integrations-2026-12-07).
 - **Zenodo:** native provider-held HTTP proxy `zenodo` is attached to the governed VM; authenticated draft list, creation and manuscript file upload/readback verified. See [Zenodo via exe.dev](#zenodo-via-exedev-http-proxy-2026-11-27).
 - **Azure control plane:** official Azure CLI 2.92.0 is installed from the Microsoft Ubuntu repository. Dedicated service principal `theseus-exe-operator` (`appId 9d03ca4c-53e1-4b57-9acf-728d4985457d`) has Azure RBAC `Owner` at subscription scope `/subscriptions/d760fa4b-978b-4b6d-a62e-93b55bc36746`. This is the explicitly authorized full Azure operator identity for the cloud shell; the narrower existing Translator workload identity remains unchanged.
 - **Azure certificate/keyring:** the service-principal private key was generated on this exe.dev VM and never transferred to the laptop or chat. The combined private-key + public-certificate PEM is stored in GNOME Secret Service under `app=theseus, credential=azure-exe-operator`; only the public certificate was uploaded through the already authenticated Windows Azure CLI. Certificate SHA-256 fingerprint is `A8:61:CD:48:39:6A:AF:89:63:D1:E6:15:9A:81:87:F7:DA:F1:2D:D0:AC:96:E4:A6:56:B3:28:5E:DD:FC:AE:86`, expiring 2028-11-06 UTC.
@@ -942,3 +943,91 @@ does not overwrite conflicting launcher names. To update an existing launcher,
 review and migrate the exact old installed source before replacing it.
 Rollback: stop using theseus-run and retire only verified owned launchers
 and unused versioned tools. No service restarts or distro package changes.
+
+## Scientific data and compute integrations (2026-12-07)
+
+Both integrations are owner-enrolled native HTTP proxies on the governed
+exe.dev VM. Use [Integrations UI](https://exe.dev/integrations) for enrollment;
+credentials remain provider-side. Do not copy tokens to guest files, Git,
+command arguments or chat. Recheck attachment through Reflection and actual
+target responses; tags alone are not authentication evidence.
+
+| Integration | Upstream | Injected headers | Guest endpoint |
+|---|---|---|---|
+| phonix-db | https://phonix-db.org | Authorization: Bearer (API key) | https://phonix-db.int.exe.xyz |
+| mat3ra | https://mcp.mat3ra.com | X-Account-Id and X-Auth-Token | https://mat3ra.int.exe.xyz/mcp |
+
+```bash
+curl -fsS --max-time 10 https://reflection.int.exe.xyz/integrations |
+  jq -e '([.integrations[] | select(.type=="http-proxy") | .name] |
+  (index("phonix-db") != null and index("mat3ra") != null))'
+```
+
+### Phonix: authenticated data downloads
+
+Generate the API key in the [Phonix account](https://phonix-db.org/account/).
+The [download documentation](https://phonix-db.org/download.html) specifies
+Bearer auth, CC BY 4.0, at most three concurrent downloads per IP and 10 MB/s
+per download. Keep versioned release paths unchanged when replacing the host.
+For the YAG reference (mp-3050, release v2026.03.28.1):
+
+```bash
+base=https://phonix-db.int.exe.xyz/ver2026.03.28.1/tar
+curl -fsSI --max-time 15 "$base/data_0003001-0004000/mp-3050.tar.gz"
+# In an explicitly selected research artifact directory:
+curl -fS --max-time 300 -O "$base/data_0003001-0004000/mp-3050.tar.gz"
+curl -fS --max-time 60 "$base/SHA256SUMS" -o Phonix-SHA256SUMS
+grep -E '  (\./)?data_0003001-0004000/mp-3050\.tar\.gz$' Phonix-SHA256SUMS |
+  sed -E 's#  (\./)?data_0003001-0004000/#  #' | sha256sum --strict -c -
+```
+
+Live 2026-12-07 HEAD returned HTTP 200 and 104398095 bytes. Earlier both
+YAG archives were downloaded, gzip-tested and matched vendor checksums;
+fresh local hashes agree:
+- mp-3050.tar.gz: 9ff560314f5539c633043ec761a3169c59c1a20023ec6e627d8c4b8306599e14
+- mp-3050-volrelax.tar.gz: 5a522babcce0ba5a2d0fa923b89e613acf6e4c84781fd48975b0298cedab2845
+
+Raw archives remain in ~/workdata/phonix-yag-issue6-20261206, owned by
+Materials Lab #6; do not commit them. See the [research receipt](https://github.com/TeaShaman-cyber/theseus-materials-lab/issues/6#issuecomment-7461414354).
+Phonix is a data source, not a remote simulation engine.
+
+### Mat3ra: remote materials simulation MCP
+
+Owner creates the two API token values under [Account Preferences](https://docs.mat3ra.com/accounts/ui/preferences/api/).
+The native HTTP proxy can inject both headers (repeatable header configuration).
+Use the verified MCP endpoint, not the REST hostname or a separate SSH key.
+The live server accepted JSON-RPC requests with application/json responses:
+
+```bash
+curl -fsS --max-time 20 https://mat3ra.int.exe.xyz/mcp \
+  -H 'Content-Type: application/json' -H 'Accept: application/json' \
+  --data-binary '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' |
+  jq -e '.result.tools | map(.name)'
+
+curl -fsS --max-time 20 https://mat3ra.int.exe.xyz/mcp \
+  -H 'Content-Type: application/json' -H 'Accept: application/json' \
+  --data-binary '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"get_workflows","arguments":{"query":"phonon"}}}' |
+  jq -e '.result | select(.isError == false) | .structuredContent.result'
+```
+
+Observed seven tools: get_workflows, get_material, save_material, create_job,
+submit_job, job_status, get_property. Phonon workflows for Quantum ESPRESSO
+and MatterSim returned successfully; get_material("silicon") returned mp-149.
+A nonexistent job lookup returned application-level 404, consistent with auth
+but not proof of actual job permissions. No credential output.
+
+The [free compute conditions](https://docs.mat3ra.com/other/community-programs/)
+allow individuals, cluster-101 only, queue D only, one node/job, up to 10 queued
+jobs, default 10 GB disk. Core/time limits follow queue policy. Explicitly
+select cluster-101 and D, one processor for the first tiny reference run; do
+not use auto-selected or paid queues. Owner reports no payment card enrolled;
+this is not independently verified billing state. Check actual job
+configuration and free entitlement before submit; no paid compute or plan
+upgrade authorized. Do not blindly retry create/submit after ambiguous results.
+SSH access is separate and not needed. Record job ID, workflow, settings,
+status and property readback in Materials Lab, not secrets.
+
+References: [Mat3ra MCP docs](https://docs.mat3ra.com/mcp-server/overview/),
+[Phonix release](https://phonix-db.org/ver2026.03.28.1/index.html),
+[Materials Lab #17](https://github.com/TeaShaman-cyber/theseus-materials-lab/issues/17),
+[Cloud Shell #88](https://github.com/TeaShaman-cyber/theseus-cloud-shell/issues/88).
