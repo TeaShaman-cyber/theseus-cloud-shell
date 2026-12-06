@@ -17,6 +17,7 @@ Observed current state on `theseus-exe-shell-probe`:
 - **Vercel (2026-12-02):** native catalog integration `vercel` is attached; provider-held token, user and four team project identities verified through `https://vercel.int.exe.xyz`. Existing keyring-backed CLI and independent ChatGPT MCP remain available. See [Vercel API proxy](#vercel-api-proxy-via-exedev-2026-12-02).
 - **Layerbase (2026-12-04):** provider-held HTTP proxy `layerbase` attached to the governed VM; authenticated account and inventory readback, Free quota and DuckDB PGWire TLS verified. See [Layerbase control plane](#layerbase-control-plane-2026-12-04).
 - **Phonix and Mat3ra (2026-12-07):** owner-enrolled scientific HTTP proxies; Phonix archive download and checksums verified, Mat3ra MCP read-only discovery verified. See [scientific integrations](#scientific-data-and-compute-integrations-2026-12-07).
+- **AiiDAlab (2026-12-07):** owner-enrolled HTTP proxy; personal JupyterHub authorization, server readiness, kernel inventory and contents readback verified. See [AiiDAlab API](#aiidalab-personal-jupyterhub-api-2026-12-07).
 - **Zenodo:** native provider-held HTTP proxy `zenodo` is attached to the governed VM; authenticated draft list, creation and manuscript file upload/readback verified. See [Zenodo via exe.dev](#zenodo-via-exedev-http-proxy-2026-11-27).
 - **Azure control plane:** official Azure CLI 2.92.0 is installed from the Microsoft Ubuntu repository. Dedicated service principal `theseus-exe-operator` (`appId 9d03ca4c-53e1-4b57-9acf-728d4985457d`) has Azure RBAC `Owner` at subscription scope `/subscriptions/d760fa4b-978b-4b6d-a62e-93b55bc36746`. This is the explicitly authorized full Azure operator identity for the cloud shell; the narrower existing Translator workload identity remains unchanged.
 - **Azure certificate/keyring:** the service-principal private key was generated on this exe.dev VM and never transferred to the laptop or chat. The combined private-key + public-certificate PEM is stored in GNOME Secret Service under `app=theseus, credential=azure-exe-operator`; only the public certificate was uploaded through the already authenticated Windows Azure CLI. Certificate SHA-256 fingerprint is `A8:61:CD:48:39:6A:AF:89:63:D1:E6:15:9A:81:87:F7:DA:F1:2D:D0:AC:96:E4:A6:56:B3:28:5E:DD:FC:AE:86`, expiring 2028-11-06 UTC.
@@ -1031,3 +1032,56 @@ References: [Mat3ra MCP docs](https://docs.mat3ra.com/mcp-server/overview/),
 [Phonix release](https://phonix-db.org/ver2026.03.28.1/index.html),
 [Materials Lab #17](https://github.com/TeaShaman-cyber/theseus-materials-lab/issues/17),
 [Cloud Shell #88](https://github.com/TeaShaman-cyber/theseus-cloud-shell/issues/88).
+
+### AiiDAlab: personal JupyterHub API (2026-12-07)
+
+Owner enrolled a native HTTP proxy named `aiidalab`, targeting
+`https://aiidalab-demo.materialscloud.io`, attached to the governed exe.dev VM.
+After GitHub sign-in at [AiiDAlab demo](https://demo.aiidalab.io/), generate
+a personal API token at [JupyterHub token page](https://aiidalab-demo.materialscloud.io/hub/token).
+In the exe.dev HTTP Proxy custom header field use **one line**, not separate
+lines or a Bearer value:
+
+```text
+Authorization: token YOUR_TOKEN
+```
+
+Only the owner enters the real token in the provider UI. Do not copy it to
+chat, guest environment, Git or logs. Prefer own-server scoped access;
+the enrolled token currently also has own-server lifecycle and token scopes,
+so do not exercise those additional permissions without authorization.
+Use the authenticated guest route:
+
+```bash
+curl -fsS --max-time 10 https://reflection.int.exe.xyz/integrations |
+  jq -e 'any(.integrations[]; .name=="aiidalab" and .type=="http-proxy")'
+base=https://aiidalab.int.exe.xyz
+user_info=$(curl -fsS --max-time 15 "$base/hub/api/user")
+server=$(printf '%s' "$user_info" | jq -er '.server | select(type=="string" and test("^/user/[A-Za-z0-9._-]+/$"))')
+printf '%s' "$user_info" | jq '{kind, server, ready:([.servers[]? | .ready] | any)}'
+curl -fsS --max-time 15 "$base${server}api/kernelspecs" |
+  jq '{default,kernels:(.kernelspecs|keys)}'
+curl -fsS --max-time 15 "$base${server}api/contents/apps" |
+  jq '{type,entries:[.content[]|{name,type}]}'
+```
+
+Acceptance observed: initial HTTP 403 from JupyterHub 4.1.6 was resolved
+after owner corrected the Authorization header format. Subsequent
+authenticated /hub/api/user returned the intended personal server, ready.
+Kernel specs returned Python 3 (ipykernel); contents API listed apps/home
+and apps/quantum-espresso; three idle running Python kernels were visible.
+No kernel was created, attached to, restarted or executed by this check.
+Installed app directory is not proof of working Quantum ESPRESSO execution.
+REST access is verified; WebSocket kernel channels, actual AiiDA/QE jobs,
+compute limits and persistence are not yet qualified. Never reuse an
+existing interactive kernel without checking ownership and purpose.
+
+The public demo may reset user environments and has limited resources.
+Do not treat its files as canonical storage; retain scientific results
+in the governed research project, with provenance. Do not infer direct
+AiiDA REST or SSH access from JupyterHub authorization. No paid resources,
+new servers or persistent external services authorized by this receipt.
+See [JupyterHub API docs](https://jupyterhub.readthedocs.io/en/stable/howto/rest.html),
+[Jupyter Server API](https://jupyter-server.readthedocs.io/en/latest/developers/rest-api.html),
+[Cloud Shell #90](https://github.com/TeaShaman-cyber/theseus-cloud-shell/issues/90)
+and [Materials Lab #17](https://github.com/TeaShaman-cyber/theseus-materials-lab/issues/17).
