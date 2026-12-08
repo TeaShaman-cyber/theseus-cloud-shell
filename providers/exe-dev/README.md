@@ -386,6 +386,59 @@ metadata is documented, use dated vendor evidence and observed quota
 deltas, not inferred monetary pricing. All existing subscription-only
 admission checks and the no-paid-fallback boundary remain unchanged.
 
+### Native NanoGPT logging and observability (2026-12-08)
+
+**Owner-confirmed configuration:** existing API-key Request/Response Logging
+was enabled; retention changed from 7 to 30 days on 2026-12-08.
+This is owner UI evidence, not independent API readback of key settings
+or live content retrieval. [API key settings](https://nano-gpt.com/api)
+and [Usage](https://nano-gpt.com/usage) are the native control/readback UI.
+
+- [Privacy](https://nano-gpt.com/privacy) and [support](https://nano-gpt.com/support)
+  document optional encrypted API request/response body logging for 1–30 days.
+  It applies to new supported Chat Completions calls made with an enabled key;
+  it is not retroactive and does not cover every API endpoint. Billing rows
+  and stored content are distinct. Staff debugging access is a separate
+  opt-in; leave it off unless specifically needed and authorized. Its actual
+  current state was not independently checked. Disabling key logging also
+  removes that key's stored logs from the user's view and schedules deletion.
+- [Evals and Observability](https://docs.nano-gpt.com/api-reference/evals)
+  is a separate per-request opt-in, not an automatic consequence of enabling
+  key logging. On supported Chat Completions requests, the documented fields
+  are:
+
+      "metadata": {
+        "nanogpt_eval_trace": true,
+        "nanogpt_eval_store_content": true
+      }
+
+  The eval-specific metadata is stripped before provider dispatch; optional
+  project/group identifiers are documented. If output is unavailable, the
+  recorder may produce only metadata with
+  `content_suppressed_reason=output_content_unavailable`.
+  Documented reads: `GET /api/v1/evals/traces`,
+  `GET /api/v1/evals/traces/{trace_id}`, and
+  `GET /api/v1/evals/dashboard`. Default eval trace retention is 30 days.
+  These endpoints and content recovery have not yet been live-tested on
+  our existing subscription-only credentials. Do not silently add metadata
+  to every client or alter billing policy.
+- No native outbound Grafana, Langfuse or generic OTLP destination was found
+  in reviewed NanoGPT documentation. This is a discovery result, not a
+  guarantee that the vendor has no undocumented capability.
+  Compare verified OpenRouter native destinations (#93/#96 above).
+  A proposed opt-in server-side export would avoid a customer-maintained
+  collector and let us correlate provider execution with interrupted delivery.
+  [Vendor feedback form](https://nano-gpt.com/feedback).
+  Coordination: [#98](https://github.com/TeaShaman-cyber/theseus-cloud-shell/issues/98).
+  Feedback submission and vendor acceptance are distinct from this docs update.
+
+**Operational boundary:** use the existing subscription-only admission
+checks before any inference. No new relay, scheduled polling, tracing
+automation, paid request or new key is required for the documentation
+change. Native logging may help recover a completed response, but partial
+or cancelled generation and actual recovery remain unverified for NanoGPT.
+Keep private prompts and credentials out of Git and public feedback.
+
 **Scope:** direct API / curl is the accepted interface for this task.
 The unnecessary NanoGPT-specific OpenCode config created during the
 initial smoke test was removed from the primary VM after exact hash
