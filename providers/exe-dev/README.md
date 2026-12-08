@@ -377,14 +377,29 @@ must remain unknown; do not assume 1x or hardcode this dated list as
 an enduring tariff. Recheck the official subscription terms and live
 subscription eligibility before budgeting.
 
-The read-only `GET /api/subscription/v1/models?detailed=true` returned
-the four exact model IDs but no explicit subscription multiplier in
-their records at verification time. The
-[model catalog API documentation](https://docs.nano-gpt.com/api-reference/endpoint/models)
-does not establish a stable multiplier field. Until machine-readable
-metadata is documented, use dated vendor evidence and observed quota
-deltas, not inferred monetary pricing. All existing subscription-only
-admission checks and the no-paid-fallback boundary remain unchanged.
+**Correction verified 2026-12-08:** NanoGPT support (Milan) identified
+the personalized catalog as the source of machine-readable subscription
+multipliers. The ordinary subscription catalog still lacks this field.
+Use the authenticated, detailed personalized catalog:
+
+```bash
+curl -fsS --max-time 25 'https://nanogpt.int.exe.xyz/api/personalized/v1/models?detailed=true' |
+  jq '.data[] | select(.subscription.included == true) |
+      {id, inputTokenMultiplier: .subscription.inputTokenMultiplier}'
+```
+
+Live readback returned 299 model IDs; the four models in the table above
+all had `subscription.included=true` and matching numeric
+`subscription.inputTokenMultiplier` (1, 1, 2, 2 respectively).
+Without `detailed=true` the personalized endpoint returned minimal
+records without the subscription block. Use the live multiplier rather
+than a hardcoded table; a missing multiplier remains unknown.
+Milan confirmed that per-request weighted quota debit is not currently
+available in usage metadata and the request has been noted.
+This is a read-only catalog verification, not new inference.
+All existing subscription-only admission checks and the no-paid-fallback
+boundary remain unchanged.
+
 
 ### Native NanoGPT logging and observability (2026-12-08)
 
