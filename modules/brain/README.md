@@ -138,6 +138,56 @@ scientific correctness. Validate nonempty final content, stop reason, no error
 and exact expected model identity per leg; inspect missing usage separately.
 A full useful response may still be wrong.
 
+### OpenRouter reasoning consultations: explicit timeout and recovery (2026-12-08)
+
+For authorized reasoning-intensive consultations, prefer the native OpenRouter
+MCP when it fits the task: fewer execution layers, no guest process required.
+Set `timeout_ms: 120000` explicitly as a tested starting point for this workload
+(Grok 4.3, medium reasoning, nominal 3000 output tokens). This is not a universal
+deadline or a guarantee against tool/host time limits. Keep the existing 60s
+profiles and short free-model rounds unchanged.
+
+Use the existing tested Theseus BrainCLI fork as an independent streaming API
+route when local result retention or transport independence matters. Use its
+verified pinned executable and explicit OpenRouter profile, not an arbitrary
+upstream version. Example invocation for a separately authorized paid model,
+after checking the installed fork's flags, live model tariff and budget:
+
+    umask 077
+    BRAIN_CONFIG="$VERIFIED_OPENROUTER_PROFILE" "$VERIFIED_BRAIN_FORK" ask --json --timeout 120 --max-output-tokens 3000 \
+      -m x-ai/grok-4.3 -e medium 'Give a counterexample to this synthetic invariant.' > answer.json
+
+Set the two variables above to the already verified fork executable and its
+OpenRouter profile; they are not new installation paths or credential values.
+Here `--timeout` is in seconds, unlike native MCP's `timeout_ms` in
+milliseconds. Verify exit status, nonempty content, expected model (including
+verified canonical alias resolution), no error, terminal finish reason and
+usage. Preserve the authorized answer and its receipt in the appropriate
+project-owned evidence store. JSON mode emits a final result, not a durable
+per-SSE-chunk journal; partial output after interruption is not guaranteed.
+
+Dated matched comparison (same question text, requested model, effort, nominal
+token cap and xAI provider; one attempt per route, no fallback):
+
+| Route | Deadline | Tempo duration | Outcome |
+| --- | ---: | ---: | --- |
+| Native MCP, original incident | 40 s | 39.96 s | Cancelled; partial output recovered |
+| Tested BrainCLI fork | 120 s | 43.94 s | Complete, stop |
+| Native MCP, control | 120 s | 41.68 s | Complete, stop |
+
+Both successful generations were independently reconciled through Tempo and
+the generation API. This supports the timeout diagnosis for this incident,
+not a statistical reliability or transport-speed ranking. Input serialization,
+MCP-added context and generated token counts may differ; nominal output caps
+are not strict billing caps. Full generation/request/trace IDs and response
+artifacts remain in the private research receipt. No new transport, global
+configuration or paid retry is needed.
+
+On timeout or interrupted delivery, follow the
+[OpenRouter recovery procedure](../../providers/exe-dev/README.md#interrupted-openrouter-consultations).
+Do not automatically repeat an ambiguous billed request or switch routes
+before reconciliation. A complete answer is not proof of correct reasoning.
+
 ### NVIDIA NIM developer profile
 
 Use `BRAIN_CONFIG="$HOME/.config/theseus/brain-nim.yaml"` with the existing

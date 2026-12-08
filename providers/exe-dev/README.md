@@ -216,6 +216,48 @@ claiming this integration configured. Do not copy real prompts into issues.
 To roll back, disable only this Broadcast destination and revoke its
 dedicated ingestion token.
 
+### Interrupted OpenRouter consultations
+
+See [reasoning consultation timeout guidance](../../modules/brain/README.md#openrouter-reasoning-consultations-explicit-timeout-and-recovery-2026-12-08).
+For the tested long-reasoning workload, set native MCP `timeout_ms: 120000`
+(or BrainCLI `--timeout 120`) per invocation. A 40s MCP deadline cancelled a
+paid generation; both 120s control calls completed. Do not treat this as a
+universal service guarantee or change shared default timeouts.
+
+1. Preserve the client status, UTC request window, requested model and any
+   returned generation/request ID. No automatic retry of an ambiguous billed
+   call.
+2. Query the authorized Tempo datasource by generation ID if known; otherwise
+   narrow by UTC window, service and requested model, and correlate the prompt
+   marker or other matching request metadata. For example:
+
+       { resource.service.name = "openrouter" && span.gen_ai.request.model = "MODEL_ID" }
+
+   Use bounded read-only checks if ingestion is delayed. Multiple matches
+   require disambiguation; never assume the newest trace is the failed call.
+3. Retrieve the matching trace, inspect generation and provider attempts,
+   `gen_ai.completion` and available output fields, generation/request/trace
+   IDs, finish reason, cancellation/error ownership, usage and cost. Reconcile
+   with OpenRouter get-generation where available. Keep native and normalized
+   token counters distinct. Missing data remains UNKNOWN.
+4. Distinguish a completed answer lost in delivery from an interrupted
+   generation. For the latter, retain the available text explicitly as PARTIAL,
+   not a completed answer. A complete recovered answer requires matching
+   identity, terminal status and content evidence; retain only authorized
+   artifacts in the appropriate private evidence store.
+5. If recovery is insufficient, report the unresolved layer and any known
+   charge. Consider a separately authorized new call with an adequate
+   deadline or the existing BrainCLI route only after reconciliation; do not
+   retry blindly.
+
+Support confirmed client disconnect in the 40s incident, not provider or
+routing failure. Native MCP error-path correlation and durable partial-result
+retrieval remain limitations. The existing [#95](https://github.com/TeaShaman-cyber/theseus-cloud-shell/issues/95)
+recovery investigation remains open. Tempo is evidence, not a guaranteed
+response archive: export latency, truncation, retention and workspace/key
+coverage still matter. No change to Broadcast privacy, logging settings or
+credentials is implied by this runbook.
+
 ## Native OpenRouter Broadcast → Langfuse Cloud (2026-12-08)
 
 [Issue #96](https://github.com/TeaShaman-cyber/theseus-cloud-shell/issues/96)
