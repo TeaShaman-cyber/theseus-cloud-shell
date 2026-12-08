@@ -135,6 +135,87 @@ A read-only guest probe of `/v1/models` returned HTTP 200 and 33 model IDs. This
 
 Evidence / coordination: [cloud-shell issue #22](https://github.com/TeaShaman-cyber/theseus-cloud-shell/issues/22).
 
+## Native OpenRouter Broadcast → Grafana Cloud (2026-12-08)
+
+[Issue #93](https://github.com/TeaShaman-cyber/theseus-cloud-shell/issues/93)
+records owner configuration and live acceptance. This is a SaaS-to-SaaS
+data path: **OpenRouter → managed Grafana OTLP gateway → Tempo**. No
+exe.dev relay, collector, polling process, or additional compute is required.
+The existing Grafana MCP and gcx are operator/readback surfaces only.
+
+### Configuration and authority
+
+- Existing Grafana stack: `tealaphid71`; Tempo datasource UID
+  `grafanacloud-traces`. Use the actual OTLP instance ID and gateway
+  from the stack's OpenTelemetry configuration, not the Tempo query endpoint
+  or tenant ID inferred from a datasource.
+- [Stack Cloud Access Policies](https://tealaphid71.grafana.net/a/grafana-auth-app):
+  use a stack-scoped ingestion token with only `traces:write`.
+  [Cloud portal](https://grafana.com/profile/org) exposes the OpenTelemetry
+  tile. Keep the token out of Git, logs and chat; enter it directly in
+  the destination.
+- [OpenRouter default workspace Broadcast](https://openrouter.ai/workspaces/default/observability):
+  choose Grafana Cloud, gateway origin (without /otlp), numeric OTLP
+  instance ID, ingestion token. Owner-selected settings: **Privacy Mode OFF**,
+  numeric sampling rate **1**, no API-key filter (all keys in this workspace),
+  and all four additional generation metadata categories (Cost, Identity,
+  Request context, Cost allocation Beta). Full prompt and completion
+  storage is deliberate for transport-failure diagnosis; restrict Grafana
+  read access, avoid sending secrets as prompt content, and consider retention
+  and ingestion limits. Other workspaces are not implicitly covered.
+- Grafana MCP can query Tempo but does not expose Cloud Access Policy
+  management. Stack OAuth and Cloud OAuth are distinct: on 2026-12-08
+  gcx 1.7.1 Cloud org listing failed because the separate Cloud OAuth
+  token had expired. Do not repair it merely for trace delivery.
+  OpenRouter native MCP inference key was verified not to be a management
+  key; Broadcast CRUD requires a separate authorized Management API Key.
+  No new broad administrative credential was needed for owner setup.
+- Vendor references: [Grafana destination](https://openrouter.ai/docs/guides/features/broadcast/grafana),
+  [Broadcast](https://openrouter.ai/docs/guides/features/broadcast),
+  [Grafana OTLP](https://grafana.com/docs/grafana-cloud/send-data/otlp/send-data-otlp/),
+  [OpenRouter management API](https://openrouter.ai/docs/guides/overview/auth/management-api-keys).
+
+### Readback and diagnostic contract
+
+Search the existing Tempo datasource with TraceQL:
+
+    { resource.service.name = "openrouter" }
+    { resource.service.name = "openrouter" && span.gen_ai.response.id = "GENERATION_ID" }
+
+Use native Grafana MCP search/get trace or equivalent gcx readback. Export
+and search visibility are asynchronous; an immediate empty result is not
+proof of lost telemetry. Retrieve the exact trace and inspect the generation
+span and its provider-attempt children. Distinguish router generation ID,
+request ID, upstream ID, Tempo trace ID, and span ID. Error ownership and
+provider HTTP status distinguish upstream failures from client delivery
+failures. Never treat a successful span as proof that the client received it.
+
+Verified 2026-12-08 using free models through native OpenRouter MCP:
+
+| Case | Tempo trace ID | Evidence |
+| --- | --- | --- |
+| Google Gemma 4 upstream 429 | 8d67a3e5a5c2acbaa4829fdefbc85001 | provider-owned error and child attempt |
+| NVIDIA Nemotron success, privacy on | aee1d1506f0ea34617ad2841834b07ce | cost 0, tokens 276/15, no content |
+| NVIDIA Nemotron success, privacy off | fdb90e7c2b1ea313ce2368260064a88 | cost 0, tokens 275/13, full synthetic input/output |
+
+Final generation ID: `gen-1796754536-8DXOFPC4y3juini4zwtp`;
+request ID: `req-1796754536-6KPYxwRQrxpIckXmKnvp`.
+The actual prompt (including the MCP-added system message) and exact
+completion were independently read from `gen_ai.prompt`, `gen_ai.completion`,
+`span.input`, `span.output`. Raw request parameters were present.
+Immediate generation API lookup returned 404 while Tempo later returned
+the full content. Cost allocation reconciled in the earlier successful
+trace. See [final acceptance evidence](https://github.com/TeaShaman-cyber/theseus-cloud-shell/issues/93#issuecomment-7526896117).
+
+**Limit:** normal content persistence and native telemetry are verified,
+not universal recovery after a client disconnect. A cancelled/incomplete
+generation, ingestion failure, truncation or retention expiry can leave no
+recoverable full answer. A controlled disconnect experiment and retention/
+quota characterization are follow-up research, not a condition for
+claiming this integration configured. Do not copy real prompts into issues.
+To roll back, disable only this Broadcast destination and revoke its
+dedicated ingestion token.
+
 ## NanoGPT subscription inference (2026-12-05)
 
 **Verified on both `theseus-exe-shell-probe` and `theseus-reviewer-lab`.**

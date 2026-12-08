@@ -102,6 +102,14 @@ OpenRouter inspect the current free allowance:
     curl -fsS --max-time 15 https://openrouter.int.exe.xyz/api/v1/key |
       jq '.data.free_model_daily_requests'
 
+OpenRouter requests in the configured default workspace are covered by
+[native Grafana Broadcast](../../providers/exe-dev/README.md#native-openrouter-broadcast--grafana-cloud-2026-12-08).
+Use the generation ID for Tempo readback after an interrupted response;
+content recovery after disconnect is not yet experimentally verified.
+The Brain proxy route is not required for telemetry delivery, and its own
+workspace/key coverage must be verified rather than inferred from the native
+OpenRouter MCP acceptance.
+
 Example OpenRouter round (revalidate both IDs and their pricing first):
 
     export BRAIN_CONFIG="$HOME/.config/theseus/brain-openrouter.yaml"
