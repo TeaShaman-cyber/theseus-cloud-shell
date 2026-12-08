@@ -216,6 +216,90 @@ claiming this integration configured. Do not copy real prompts into issues.
 To roll back, disable only this Broadcast destination and revoke its
 dedicated ingestion token.
 
+## Native OpenRouter Broadcast → Langfuse Cloud (2026-12-08)
+
+[Issue #96](https://github.com/TeaShaman-cyber/theseus-cloud-shell/issues/96)
+extends the verified Grafana integration (#93) with a second native SaaS
+destination. OpenRouter sends directly to Grafana Tempo and Langfuse EU;
+neither path requires exe.dev, a collector, relay, or custom recovery worker.
+Grafana remains unchanged. The connected Langfuse Arcade MCP is a separate
+project-scoped readback surface, not an ingestion intermediary.
+
+### Configuration
+
+- Existing EU project: [Langfuse project](https://cloud.langfuse.com/project/cmviq2y3e02lsad0e2jc46ccj).
+  Its identity was independently confirmed in observation readback.
+  [API Keys](https://cloud.langfuse.com/project/cmviq2y3e02lsad0e2jc46ccj/settings/api-keys):
+  create a dedicated project key pair for the destination (Application
+  permission preferred for ingestion); keep key values out of Git/chat/logs.
+- [OpenRouter default workspace Observability](https://openrouter.ai/workspaces/default/observability):
+  add Langfuse, enter project Public Key and Secret Key directly, and set
+  Base URL to `https://cloud.langfuse.com` (EU, not the US default).
+  Use the same owner-selected settings as Grafana: Privacy Mode OFF,
+  sampling rate 1, all workspace keys, all four additional metadata
+  categories (Cost, Identity, Request context, Cost allocation Beta).
+  Owner configured the destination; live delivery and content were
+  verified, not independent administrative configuration readback.
+- Keep existing readback credentials separate from the destination key.
+  The project MCP exposes observation/metrics reads but no discovered
+  project-key creation or organization billing administration route.
+- Rollback: disable only Langfuse in Broadcast and revoke its dedicated
+  key pair; leave Grafana and existing Langfuse instrumentation alone.
+- Vendor guide: [Langfuse Broadcast destination](https://openrouter.ai/docs/guides/features/broadcast/langfuse).
+
+### Verified dual delivery
+
+One free native OpenRouter MCP request to
+`nvidia/nemotron-3.5-lightning:free`, input marker
+`THESEUS-OR-LF-96-F1`, completion `TWO LIGHTHOUSES ONE SHIP F1`.
+Both destinations independently returned the same content, generation ID,
+265 input / 13 output tokens, zero inference cost and duration 442 ms.
+Both also returned identical trace and child span identifiers:
+
+| Identity | Value |
+| --- | --- |
+| Trace ID | d017180a8fb71e61cc3f7788a86db222 |
+| Generation ID | gen-1796755943-nCNsZbSWJXb6C9PIEAF1 |
+| Request ID | req-1796755943-erVLjUaEXRq3aqOtRFrq |
+| Generation span/observation | d017180a8fb71e61 |
+| Provider attempt span/observation | da430b16db7c9300 |
+
+[Langfuse trace](https://cloud.langfuse.com/project/cmviq2y3e02lsad0e2jc46ccj/traces/d017180a8fb71e61cc3f7788a86db222?observation=d017180a8fb71e61)
+and [acceptance receipt](https://github.com/TeaShaman-cyber/theseus-cloud-shell/issues/96#issuecomment-7527590526).
+No additional correlation mechanism is needed for this observed route.
+Use Tempo TraceQL as above, or Langfuse MCP listObservations with the
+traceId and explicit start/end time bounds. Its accepted fields include
+`providedModelName`, `input`, `output`, `usageDetails`, `totalCost` and
+`metadata`; the generation ID is present in metadata. Prompt/response
+content is sensitive; restrict project read access. Do not copy real
+prompts into issues. Recovery from interrupted delivery has its own
+evidence in [#95](https://github.com/TeaShaman-cyber/theseus-cloud-shell/issues/95);
+do not equate complete normal delivery with universal recovery.
+
+### Quota and history (checked 2026-12-08)
+
+Langfuse project billable-units metrics (Dec 1 00:00 UTC through Dec 8
+19:00 UTC) returned 1 trace + 2 observations = 3 units. This is measured
+project ingestion, not the organization total or a monetary charge.
+
+The published [Hobby tariff](https://langfuse.com/pricing) includes 50,000
+units/month at no subscription charge and a 30-day history access window.
+A typical request with exactly the observed shape uses three units,
+so 50,000 units would cover at most 16,666 such requests/month if there
+were no other billable activity; retries and additional spans can reduce
+this number. [Billable units](https://langfuse.com/docs/administration/billable-units)
+also include scores and facet results; deleting data does not reverse
+ingestion counts. [API limits](https://langfuse.com/faq/all/api-limits)
+for Hobby: 1,000 ingestion requests/min, 30 general API requests/min,
+100 Metrics v2 requests/day. The
+[history access window is not a deletion policy](https://langfuse.com/docs/administration/data-retention).
+Check organization Settings → Billing/Usage for actual plan and shared
+consumption; organization-level plan and remaining allowance were not
+exposed by the project connector. No tariff, retention, or sampling
+changes were made during acceptance. Do not assume Langfuse is an
+unlimited archive or that a free model means free telemetry.
+No new monitoring infrastructure is required.
+
 ## NanoGPT subscription inference (2026-12-05)
 
 **Verified on both `theseus-exe-shell-probe` and `theseus-reviewer-lab`.**

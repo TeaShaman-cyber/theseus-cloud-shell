@@ -104,8 +104,14 @@ OpenRouter inspect the current free allowance:
 
 OpenRouter requests in the configured default workspace are covered by
 [native Grafana Broadcast](../../providers/exe-dev/README.md#native-openrouter-broadcast--grafana-cloud-2026-12-08).
+A second [native Langfuse destination](../../providers/exe-dev/README.md#native-openrouter-broadcast--langfuse-cloud-2026-12-08)
+was verified with identical trace/span IDs, full input/output and usage.
+Use either destination to inspect the same trace; no separate relay.
 Use the generation ID for Tempo readback after an interrupted response;
-content recovery after disconnect is not yet experimentally verified.
+[Issue #95](https://github.com/TeaShaman-cyber/theseus-cloud-shell/issues/95)
+records partial-output recovery after controlled client timeout and complete
+output recovery after simulated downstream result loss; real transport loss
+after completion is not independently reproduced.
 The Brain proxy route is not required for telemetry delivery, and its own
 workspace/key coverage must be verified rather than inferred from the native
 OpenRouter MCP acceptance.
