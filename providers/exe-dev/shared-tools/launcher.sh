@@ -19,6 +19,7 @@ case "$name" in
     cargo-stable) exec "$HOME/.cargo/bin/rustup" run 1.100.1 cargo "$@" ;;
     rustc-stable) exec "$HOME/.cargo/bin/rustup" run 1.100.1 rustc "$@" ;;
     az-owner|gcloud-keyring) exec "$HOME/.local/bin/$name" "$@" ;;
+    neon) exec with-node22 "$HOME/.local/bin/neon" "$@" ;;
     theseus-run)
         test "$#" -gt 0 || { echo 'Usage: theseus-run COMMAND [ARGS...]' >&2; exit 2; }
         export PATH="/opt/theseus/node/v22.23.5/bin:$HOME/.cargo/bin:$HOME/.elan/bin:$HOME/.local/bin:/usr/local/bin:$PATH"
@@ -27,8 +28,9 @@ case "$name" in
         printf '%s\n' 'Managed shell: theseus-run COMMAND (Node22); with-node24 COMMAND for Node24.' \
           'Azure: az-owner account show; raw az is not the governed route. Do not run az login.' \
           'Google: gcloud-keyring; do not create persistent cloud credential caches.' \
+          'Neon: neon --profile theseus-monitoring-admin; existing OAuth keyring profile.' \
           'Project dependencies: use repository lockfiles; SpecD native ABI must match.'
-        for tool in node22 node24 npm22 npm24 python3.11 python3.12 python3.13 python3.14 uv ruff biome pnpm specd shellcheck elan lean lake rustup cargo-stable rustc-stable az-owner gcloud-keyring; do
+        for tool in node22 node24 npm22 npm24 python3.11 python3.12 python3.13 python3.14 uv ruff biome pnpm specd shellcheck elan lean lake rustup cargo-stable rustc-stable az-owner gcloud-keyring neon; do
             if path=$(command -v "$tool"); then printf '%s %s\n' "$tool" "$path"; else printf 'MISSING %s\n' "$tool"; fi
         done ;;
     *) echo 'Unknown Theseus tool launcher' >&2; exit 2 ;;

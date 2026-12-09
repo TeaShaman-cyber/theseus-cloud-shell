@@ -19,4 +19,8 @@ theseus-run cargo -V | grep -F 'cargo 1.100.1 '
 test "$(command -v az-owner)" = /usr/local/bin/az-owner
 test "$(command -v gcloud-keyring)" = /usr/local/bin/gcloud-keyring
 theseus-doctor | grep -F 'Azure: az-owner account show'
+test "$(command -v neon)" = /usr/local/bin/neon
+test "$(neon --version)" = 9.11.4
+theseus-doctor | grep -F 'neon /usr/local/bin/neon'
+
 printf '%s\n' 'SHARED_TOOLS PASS'
