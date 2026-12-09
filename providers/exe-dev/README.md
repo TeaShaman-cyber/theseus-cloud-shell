@@ -531,9 +531,35 @@ Route: `ChatGPT -> exe.dev MCP run_vm_command -> verified VM -> https://neon.int
 
 Callers must source `PROJECT_ID`, `BRANCH_ID`, `DATABASE_NAME`, and `ROLE_NAME` from the authorized project workflow rather than hard-code remembered runtime identities. For migrations requiring a capability role, use the already-authorized Postgres role transition (for example `SET LOCAL ROLE ...`) rather than creating or broadening credentials merely to run the migration.
 
-**Current disposition:** `NEON_INTEGRATION_ATTACHED=VERIFIED`; `MANAGEMENT_API=VERIFIED`; `CONNECTION_URI=VERIFIED`; `PSQL_DIRECT_CONNECT=VERIFIED`; `PSQL_FILE_EXECUTION=VERIFIED`; `SEPARATE_NEON_CLI_KEYRING=NOT_NEEDED_CURRENTLY`. Revisit a dedicated CLI/keyring only if the provider proxy cannot support a required operation or if a later workflow needs an independent credential boundary.
+**Historical disposition (2026-11-07):** `NEON_INTEGRATION_ATTACHED=VERIFIED`; `MANAGEMENT_API=VERIFIED`; `CONNECTION_URI=VERIFIED`; `PSQL_DIRECT_CONNECT=VERIFIED`; `PSQL_FILE_EXECUTION=VERIFIED`; `SEPARATE_NEON_CLI_KEYRING=NOT_NEEDED_CURRENTLY`. Revisit a dedicated CLI/keyring only if the provider proxy cannot support a required operation or if a later workflow needs an independent credential boundary.
 
 Evidence / coordination: [theseus-cloud-shell#10](https://github.com/TeaShaman-cyber/theseus-cloud-shell/issues/10).
+
+### Native Neon CLI and Object Storage (2026-12-09)
+
+Supersedes the November conclusion that a separate Neon CLI was unnecessary.
+On December 2 the owner authorized native Neon CLI 9.11.4 in the existing
+browser terminal; OAuth profile `theseus-monitoring-admin` uses the OS keyring.
+On December 9 the user-local package and named profile were verified again:
+the CLI listed the personal organization projects, read the isolated research
+sandbox via `neon api`, and listed its branch buckets (empty). No new OAuth
+enrollment or API key was needed. The provider proxy is a distinct surface:
+it returned 404 for this sandbox although its own project listing succeeded.
+Do not infer identical scope or change the default profile.
+
+Use `neon --profile theseus-monitoring-admin` with explicit project and branch
+options; the shared launcher pins Node 22 and exposes the already installed
+user-local binary without altering credentials. `theseus-run neon` remains
+valid. Inspect `neon buckets object put --help` and `get --help` for direct
+local-file transport; use `neon api` for management operations not exposed as
+subcommands. Use MCP for bounded inspection and independent readback.
+Keep object bytes on the runtime-to-storage path; never copy them through
+chat. Object transfer and Range GET remain to be qualified on an isolated
+storage target, not assumed from CLI discovery. Do not use the account-wide
+operator profile as a production reader credential.
+
+Evidence: [cloud-shell #67](https://github.com/TeaShaman-cyber/theseus-cloud-shell/issues/67).
+
 
 ## Turso Platform API and libSQL data plane via exe.dev
 
@@ -1208,7 +1234,7 @@ not changed; native ABI and exact lock/runtime keys still matter. Old
 cache targets may be retired only after their worktree consumers are gone.
 Do not replace a project's pinned dependencies with global QA CLI versions.
 
-The existing Azure and Google wrappers are also discoverable through
+The existing Azure, Google and Neon wrappers are also discoverable through
 /usr/local/bin (ordinary exedev only). The installer assumes their separately
 governed enrollment has already occurred; no new authorization or persistent
 credential store is created. **For Azure use az-owner, not raw az login.**

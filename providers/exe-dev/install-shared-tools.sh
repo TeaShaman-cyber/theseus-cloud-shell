@@ -7,7 +7,7 @@ root=$HOME/.local/opt/theseus-shared-tools
 mkdir -p "$root/specd"
 exec 9>"$root/.install.lock"
 flock 9
-for name in python3.11 python3.13 python3.14 ruff biome pnpm specd elan lean lake rustup cargo-stable rustc-stable az-owner gcloud-keyring theseus-run theseus-doctor; do
+for name in python3.11 python3.13 python3.14 ruff biome pnpm specd elan lean lake rustup cargo-stable rustc-stable az-owner gcloud-keyring neon theseus-run theseus-doctor; do
     target=/usr/local/bin/$name
     if [ -e "$target" ] || [ -L "$target" ]; then
         if [ -L "$target" ] || ! cmp -s "$src/launcher.sh" "$target"; then
@@ -62,6 +62,8 @@ fi
 # Credential wrappers are separately governed, not re-enrolled.
 test -x "$HOME/.local/bin/az-owner"
 test -x "$HOME/.local/bin/gcloud-keyring"
-for name in python3.11 python3.13 python3.14 ruff biome pnpm specd elan lean lake rustup cargo-stable rustc-stable az-owner gcloud-keyring theseus-run theseus-doctor; do
+test -x "$HOME/.local/bin/neon"
+test "$(with-node22 "$HOME/.local/bin/neon" --version)" = 9.11.4
+for name in python3.11 python3.13 python3.14 ruff biome pnpm specd elan lean lake rustup cargo-stable rustc-stable az-owner gcloud-keyring neon theseus-run theseus-doctor; do
     sudo install -m 0755 "$src/launcher.sh" "/usr/local/bin/$name"
 done
