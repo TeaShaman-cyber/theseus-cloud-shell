@@ -1420,3 +1420,59 @@ See [JupyterHub API docs](https://jupyterhub.readthedocs.io/en/stable/howto/rest
 [Jupyter Server API](https://jupyter-server.readthedocs.io/en/latest/developers/rest-api.html),
 [Cloud Shell #90](https://github.com/TeaShaman-cyber/theseus-cloud-shell/issues/90)
 and [Materials Lab #17](https://github.com/TeaShaman-cyber/theseus-materials-lab/issues/17).
+
+## Look In infrastructure audit telemetry (2026-12-10)
+
+[Provider documentation](https://exe.dev/docs/look-for-agents).
+Issue [#106](https://github.com/TeaShaman-cyber/theseus-cloud-shell/issues/106).
+Account collection enabled at 17:52:58 UTC, using provider-hosted storage.
+Read-only integration `look`, type `look`, attached exclusively to
+`vm:theseus-exe-shell-probe`; account scope user. No new credentials,
+login, external S3 bucket, subscription or VM resource change.
+Personal plan base price remained 1500 USD cents/month; own-bucket
+entitlement false. Separate Look In fees and retention duration are
+not explicitly established by the reviewed documentation. No guarantee
+of future zero incremental charge is inferred from unchanged plan.
+
+Verified DuckDB 1.5.5 access to all five Iceberg views. VM metrics and
+SSH access rows observed for both VMs. At 17:55:28 UTC the provider's
+newest control_plane_commands and integration_uses timestamps were
+still null, despite ordinary control-plane reads and a successful
+reviewer GitHub read after activation. Delivery of these channels is
+not yet verified. HTTP request events were also not observed.
+Collection begins at activation; no earlier incident recovery implied.
+Provider documents best-effort delivery, not lossless audit.
+
+### Read-only diagnosis
+
+Recheck attachment by type, not guessed integration name.
+From the primary VM, with the existing provider-held exe route:
+
+```bash
+curl -fsS --max-time 15 -X POST https://exe.int.exe.xyz/exec \
+  --data-raw 'look status' | jq '{enabled,enabled_at,newest}'
+curl -fsS --max-time 10 https://reflection.int.exe.xyz/integrations |
+  jq '[.integrations[]|select(.type=="look")|{name,type}]'
+duckdb -init providers/exe-dev/look.sql -csv -c "
+  SELECT vm_name,count(*) AS samples,max(timestamp) AS newest
+  FROM vm_metrics WHERE timestamp>=now()-INTERVAL 15 MINUTE
+  GROUP BY vm_name;
+  SELECT command_name,outcome,count(*) AS events
+  FROM control_plane_commands WHERE timestamp>=now()-INTERVAL 15 MINUTE
+  GROUP BY ALL;
+  SELECT vm_name,integration_type,integration_name,status,outcome,
+         count(*) AS events
+  FROM integration_uses WHERE timestamp>=now()-INTERVAL 15 MINUTE
+  GROUP BY ALL;"
+```
+
+The versioned SQL initializes an in-memory DuckDB session, using
+the provider-signed endpoint without storing a credential.
+Local deployed copy: `~/.config/theseus/look/look.sql`.
+Keep queries time-bounded and inspect newest timestamps. Do not treat
+empty results as proof of absence of actions. Log text, IP addresses,
+actor identity and request paths can be sensitive; use aggregate
+diagnostics and do not export raw records or grant other VMs access
+without a separate scope decision. Look In is a provider audit source,
+not an OTLP exporter or full application trace. Existing OTLP/Grafana
+work is unchanged.
