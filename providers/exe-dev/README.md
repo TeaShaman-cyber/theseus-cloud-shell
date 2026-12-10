@@ -443,6 +443,40 @@ All existing subscription-only admission checks and the no-paid-fallback
 boundary remain unchanged.
 
 
+### Request-specific billing recovery (verified 2026-12-10)
+
+[Request Billing](https://docs.nano-gpt.com/api-reference/endpoint/request-billing)
+documents a read-only lookup of primary request accounting:
+`GET /api/v1/usage/requests/{request_id}`. Capture the server-generated
+`X-Request-ID` response header before consuming SSE. Use the same
+inference key (here, the existing provider-held proxy credential).
+The lookup is available within a rolling 24-hour window from the
+accounting timestamp, not from the time of the lookup.
+
+**Live evidence:** on the reviewer VM, three previously completed
+subscription-included DeepSeek 1017 requests returned HTTP 200 and
+decimal cost "0" USD. Recorded input/output pairs matched the retained
+SSE receipts exactly: 121122/7569, 128772/2498, 131805/5587.
+All three lookup responses had `usage.reasoning_tokens=null`, although
+the original SSE receipts retained reasoning counts. Missing detail
+is UNKNOWN, not zero. No new inference was used for this verification.
+
+- This recovers primary monetary/token accounting, not generation text,
+  effective reasoning effort, actual upstream identity or weighted
+  subscription quota debit. It excludes refunds and separately billed
+  extras. Interrupted-stream accounting can contain estimates; that
+  case has not yet been live-verified on our subscription.
+- A missing record does not establish zero cost. Respect the documented
+  lookup window and any Retry-After; do not repeat inference to recover
+  accounting. X-Request-ID is a correlation ID, not an idempotency key.
+- Preserve the original stream receipt separately from later accounting.
+  Do not add reasoning tokens to output totals again.
+
+Evidence: [#104](https://github.com/TeaShaman-cyber/theseus-cloud-shell/issues/104).
+Keep actual request identifiers and private payloads out of public Git.
+The existing subscription-only/no-paid-fallback boundary is unchanged.
+
+
 ### Native NanoGPT logging and observability (2026-12-08)
 
 **Owner-confirmed configuration:** existing API-key Request/Response Logging
