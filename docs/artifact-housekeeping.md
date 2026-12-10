@@ -116,10 +116,13 @@ After classifying the target as disposable and verifying that no active consumer
 needs it, repeat with `--apply`. If the only ignored content is reproducible
 build/install cache, `--discard-build-cache` explicitly permits those known
 roots: lockfile-bound node_modules, Python bytecode and named lint caches,
-and the Session Search functions/dist build with tracked build script and
-lockfile. Any other ignored root blocks the whole operation before deletion;
-reports, .cloudflare, .specd/config, model weights and toolchains are never
-silently classified as disposable. Recheck before mutation, remove only the
+the Session Search functions/dist build with tracked build script and
+lockfile, and two narrow SpecD cases: a link to an existing canonical
+shared cache with matching tracked package/lockfile (only the link is
+removed, never its target), and .specd/config containing only log/specd.log
+as an empty regular file. Any other ignored root blocks the whole operation
+before deletion; reports, .cloudflare, nonempty or additional SpecD config,
+model weights and toolchains are never silently classified as disposable. Recheck before mutation, remove only the
 listed ignored roots via scoped Git clean, then use non-forced Git worktree
 remove. A failed cleanup may already have removed some eligible cache roots;
 inspect the exact target and retry only after reconciliation. `REMOVED` requires
