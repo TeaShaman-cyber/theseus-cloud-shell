@@ -129,3 +129,63 @@ class WorktreeHousekeepingTests(unittest.TestCase):
         result, receipt = self.run_tool('--apply')
         self.assertNotEqual(result.returncode, 0)
         self.assertTrue(old.exists())
+
+    def specd_fixture(self):
+        spec = self.tree / 'tools/specd'
+        spec.mkdir(parents=True)
+        for name in ('package.json', 'package-lock.json'):
+            (spec / name).write_text('{}')
+        with (self.tree / '.gitignore').open('a') as f:
+            f.write('\n.specd/config/\ntools/specd/node_modules\n')
+        (self.tree / '.specd').mkdir()
+        (self.tree / '.specd/metadata.json').write_text('{}')
+        self.git(self.tree, 'add', '.gitignore', 'tools/specd', '.specd/metadata.json')
+        self.git(self.tree, 'commit', '-m', 'SpecD fixture')
+        self.pr['headRefOid'] = self.git(self.tree, 'rev-parse', 'HEAD').strip()
+        cache = self.home / '.cache/theseus-specd' / ('a' * 64)
+        target = cache / 'node_modules'
+        target.mkdir(parents=True)
+        (target / 'keep').write_text('shared dependency')
+        for name in ('package.json', 'package-lock.json'):
+            (cache / name).write_text('{}')
+        (spec / 'node_modules').symlink_to(target, target_is_directory=True)
+        log = self.tree / '.specd/config/log/specd.log'
+        log.parent.mkdir(parents=True)
+        log.touch()
+        return target, log
+
+    def test_empty_specd_log_and_shared_link_retire_without_touching_target(self):
+        target, _ = self.specd_fixture()
+        result, receipt = self.run_tool('--discard-build-cache', '--apply')
+        self.assertEqual(result.returncode, 0, result.stdout+result.stderr)
+        self.assertEqual(receipt['status'], 'REMOVED')
+        self.assertEqual((target / 'keep').read_text(), 'shared dependency')
+
+    def test_specd_nonempty_or_extra_config_is_retained(self):
+        target, log = self.specd_fixture()
+        for path in (log, log.parent / 'other'):
+            path.write_text('keep evidence')
+            result, receipt = self.run_tool('--discard-build-cache', '--apply')
+            self.assertNotEqual(result.returncode, 0)
+            self.assertEqual(receipt['status'], 'BLOCKED')
+            self.assertTrue(path.exists())
+            if path == log:
+                path.write_text('')
+            else:
+                path.unlink()
+        self.assertTrue(target.exists())
+
+    def test_specd_foreign_symlink_is_retained(self):
+        target, _ = self.specd_fixture()
+        link = self.tree / 'tools/specd/node_modules'
+        link.unlink()
+        foreign = self.home / 'foreign'
+        foreign.mkdir()
+        (foreign / 'keep').write_text('not a shared cache')
+        link.symlink_to(foreign, target_is_directory=True)
+        result, receipt = self.run_tool('--discard-build-cache', '--apply')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(receipt['status'], 'BLOCKED')
+        self.assertTrue(link.is_symlink())
+        self.assertTrue(target.exists())
+        self.assertTrue((foreign / 'keep').exists())

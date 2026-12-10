@@ -70,7 +70,46 @@ def tracked(path, name):
     return bool(git(path, 'ls-files', '--', ':(literal)' + name).strip())
 
 
+def specd_shared_link(path):
+    link = path / 'tools/specd/node_modules'
+    if not link.is_symlink() or link.parent.resolve() != link.parent:
+        return False
+    root = Path.home() / '.cache/theseus-specd'
+    target = Path(os.readlink(link))
+    if (target.parent.parent != root or target.name != 'node_modules'
+            or not re.fullmatch(r'[0-9a-f]{64}', target.parent.name)
+            or target.resolve() != target or not target.is_dir()):
+        return False
+    for name in ('package.json', 'package-lock.json'):
+        local = link.parent / name
+        shared = target.parent / name
+        if (not tracked(path, 'tools/specd/' + name)
+                or not local.is_file() or local.is_symlink()
+                or not shared.is_file() or shared.is_symlink()
+                or local.read_bytes() != shared.read_bytes()):
+            return False
+    return True
+
+
+def empty_specd_config(path):
+    config = path / '.specd/config'
+    logdir = config / 'log'
+    log = logdir / 'specd.log'
+    return (
+        config.resolve() == config and config.is_dir()
+        and set(config.iterdir()) == {logdir}
+        and logdir.resolve() == logdir and logdir.is_dir()
+        and set(logdir.iterdir()) == {log}
+        and log.is_file() and not log.is_symlink()
+        and log.stat().st_size == 0
+    )
+
+
 def cache_allowed(path, name):
+    if name == 'tools/specd/node_modules' and (path / name).is_symlink():
+        return specd_shared_link(path)
+    if name == '.specd/config':
+        return empty_specd_config(path)
     rel = Path(name)
     if rel.is_absolute() or '..' in rel.parts or (path/rel).resolve() != path/rel or not (path/rel).is_dir():
         return False
