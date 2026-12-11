@@ -52,6 +52,10 @@ python3 tools/dev/check.py
 The synthetic adapter accepts only fixture-labelled inputs; it is in-memory
 and has no network operations. It models preserving unrelated entries and
 references, repeated identical updates (no second write), provider failure
-without retry and independent readback detecting a lossy replacement.
+without retry and independent readback detecting a lossy replacement. An
+invalid initial inventory prevents the synthetic write. Post-write metadata
+must match the exact expected name and reference sets. A failed write receipt
+reports whether the synthetic readback is unchanged, without asserting that
+real provider failures are atomic.
 Receipts distinguish PLANNED, EXECUTED, FAILED and VERIFIED; a no-op has no
 EXECUTED state. Diagnostics never include fixture values or provider stderr.

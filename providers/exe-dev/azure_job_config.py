@@ -98,6 +98,12 @@ class SyntheticJob:
         self.entries = dict(entries)
 
 
+def exact_inventory(receipt, entries, refs):
+    return (receipt["status"] == "VERIFIED"
+            and set(receipt["names"]) == set(entries)
+            and set(receipt["refs"]) == set(refs))
+
+
 def exercise(fake, desired):
     """Offline only: test preservation, no-op, failures, independent readback."""
     if not isinstance(fake, SyntheticJob):
@@ -111,6 +117,10 @@ def exercise(fake, desired):
     refs = list(fake.refs)
     target = {**before, **desired}
     states = ["PLANNED"]
+    baseline = inventory(fake.metadata(), list(before), refs)
+    if not exact_inventory(baseline, before, refs):
+        return {"states": [*states, "FAILED"], "reason": "INVALID_BASELINE",
+                "readback": baseline}
     if target != before:
         try:
             fake.replace(target)
@@ -118,12 +128,12 @@ def exercise(fake, desired):
             # No retries. Read back metadata without trusting the failed write.
             observed = inventory(fake.metadata(), list(before), refs)
             return {"states": [*states, "FAILED"], "reason": "SYNTHETIC_WRITE_FAILED",
-                    "readback": observed}
+                    "readback": observed,
+                    "synthetic_unchanged": (exact_inventory(observed, before, refs)
+                                            and fake.snapshot() == before)}
         states.append("EXECUTED")
     observed = inventory(fake.metadata(), list(target), refs)
-    verified = (observed["status"] == "VERIFIED"
-                and set(observed["refs"]) == set(refs)
-                and fake.snapshot() == target)
+    verified = exact_inventory(observed, target, refs) and fake.snapshot() == target
     return {"states": [*states, "VERIFIED" if verified else "FAILED"],
             "readback": observed}
 

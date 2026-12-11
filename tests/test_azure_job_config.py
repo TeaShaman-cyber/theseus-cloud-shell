@@ -94,6 +94,52 @@ class AzureJobConfigTests(unittest.TestCase):
         self.assertEqual(job.exercise(fake, {"neon-demo": "fixture-B"})["states"],
                          ["PLANNED", "EXECUTED", "FAILED"])
 
+    def test_failed_write_distinguishes_unchanged_from_partial_mutation(self):
+        class Partial(job.SyntheticJob):
+            def replace(self, entries):
+                super().replace({"neon-demo": entries["neon-demo"]})
+                raise RuntimeError("fixture-private")
+
+        original = {"unrelated": "fixture-A"}
+        for adapter, unchanged in [(job.SyntheticJob(original, ["unrelated"], fail=True), True),
+                                   (Partial(original, ["unrelated"]), False)]:
+            with self.subTest(unchanged=unchanged):
+                receipt = job.exercise(adapter, {"neon-demo": "fixture-B"})
+                self.assertEqual(receipt["states"], ["PLANNED", "FAILED"])
+                self.assertIs(receipt["synthetic_unchanged"], unchanged)
+                self.assertEqual(adapter.writes, 1)
+                self.assertNotIn("fixture-", json.dumps(receipt))
+
+    def test_independent_readback_detects_reference_loss(self):
+        class Broken(job.SyntheticJob):
+            def replace(self, entries):
+                super().replace(entries)
+                self.refs.clear()
+
+        fake = Broken({"unrelated": "fixture-A"}, ["unrelated"])
+        receipt = job.exercise(fake, {"neon-demo": "fixture-B"})
+        self.assertEqual(receipt["states"], ["PLANNED", "EXECUTED", "FAILED"])
+        self.assertEqual(receipt["readback"]["missing_refs"], ["unrelated"])
+
+    def test_invalid_baseline_does_not_write(self):
+        fake = job.SyntheticJob({"unrelated": "fixture-A"}, ["missing"])
+        receipt = job.exercise(fake, {"neon-demo": "fixture-B"})
+        self.assertEqual(receipt["states"], ["PLANNED", "FAILED"])
+        self.assertEqual(receipt["reason"], "INVALID_BASELINE")
+        self.assertEqual(fake.writes, 0)
+
+    def test_unexpected_metadata_name_is_not_verified(self):
+        class Broken(job.SyntheticJob):
+            def metadata(self):
+                raw = super().metadata()
+                if self.writes:
+                    raw["names"].append("unexpected")
+                return raw
+
+        fake = Broken({"unrelated": "fixture-A"}, ["unrelated"])
+        self.assertEqual(job.exercise(fake, {"neon-demo": "fixture-B"})["states"],
+                         ["PLANNED", "EXECUTED", "FAILED"])
+
     def test_real_adapter_rejected_by_synthetic_path(self):
         with self.assertRaises(TypeError):
             job.exercise(object(), {"neon-demo": "fixture-B"})
