@@ -12,7 +12,9 @@ with-node22 node -e 'const DB=require(process.argv[1]); new DB(":memory:").close
 shellcheck --version | grep -F 'version: 0.11.0'
 rustc-stable --version | grep -F 'rustc 1.100.1 '
 cargo-stable --version | grep -F 'cargo 1.100.1 '
-(cd "$HOME" && lean --version | grep -F 'version 4.28.0')
+# Inventory only: invoking lean/lake can implicitly install a toolchain.
+elan --version | grep -F 'elan '
+elan toolchain list
 test "$(theseus-run node -v)" = v22.23.5
 test "$(theseus-run with-node24 node -v)" = v24.23.0
 theseus-run cargo -V | grep -F 'cargo 1.100.1 '

@@ -54,11 +54,9 @@ if [ ! -x "$HOME/.elan/bin/elan" ]; then
     tar -xzf "$stage/elan.tar.gz" -C "$stage"
     "$stage/elan-init" -y --no-modify-path --default-toolchain none
 fi
-if ! "$HOME/.elan/bin/elan" toolchain list | grep -qE '^leanprover/lean4:v4\.28\.0([[:space:]]|$)'; then
-    "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.28.0
-fi
-(cd "$HOME" && "$HOME/.elan/bin/elan" default leanprover/lean4:v4.28.0)
-"$HOME/.elan/bin/lean" +leanprover/lean4:v4.28.0 --version
+# Runner-first: retain the manager; do not install or select a compiler.
+"$HOME/.elan/bin/elan" --version
+"$HOME/.elan/bin/elan" toolchain list
 # Credential wrappers are separately governed, not re-enrolled.
 test -x "$HOME/.local/bin/az-owner"
 test -x "$HOME/.local/bin/gcloud-keyring"
