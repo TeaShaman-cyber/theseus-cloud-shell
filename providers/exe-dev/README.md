@@ -1268,6 +1268,19 @@ not changed; native ABI and exact lock/runtime keys still matter. Old
 cache targets may be retired only after their worktree consumers are gone.
 Do not replace a project's pinned dependencies with global QA CLI versions.
 
+**Lean runner-first (housekeeping #14).** Lean 4.28.0 is the single default
+local toolchain for shared QA; do not retain additional compiler versions for
+convenience. For research requiring other pins, use the existing Math Research
+Lab Lean calculator/replay workflow or an appropriate project-hosted runner,
+with exact source/version/cache and independently checked result receipts.
+Check `elan toolchain list` and disk capacity before invoking a project pin
+that is not installed: elan may download it automatically. A local exception
+requires evidenced runner insufficiency, explicit owner approval, owning Issue
+and retirement trigger. Preserve source, evidence and project pins; retire
+unused approved local versions using `elan toolchain uninstall <exact-version>`
+after checking consumers and recoverability. Never change a pin to avoid an
+installation.
+
 The existing Azure, Google and Neon wrappers are also discoverable through
 /usr/local/bin (ordinary exedev only). The installer assumes their separately
 governed enrollment has already occurred; no new authorization or persistent
