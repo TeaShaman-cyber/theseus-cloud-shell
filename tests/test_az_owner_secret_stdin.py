@@ -25,6 +25,7 @@ class AzOwnerSecretStdinTests(unittest.TestCase):
         self.assertEqual(rc, 0)
         argv = run.call_args.args[0]
         self.assertEqual(argv[0], az_owner.AZ_PYTHON)
+        self.assertEqual(argv[1:3], ["-I", "-c"])
         self.assertNotIn(secret.decode(), json.dumps(argv))
         self.assertEqual(run.call_args.kwargs["input"], secret)
         self.assertIs(run.call_args.kwargs["stdout"], subprocess.DEVNULL)

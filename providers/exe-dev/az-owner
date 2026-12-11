@@ -68,7 +68,7 @@ def _run_job_secret_set_stdin(env, group, name, secret_name, secret_bytes):
     ):
         return 2
     completed = subprocess.run(
-        [AZ_PYTHON, "-c", _AZ_JOB_SECRET_STDIN, group, name, secret_name],
+        [AZ_PYTHON, "-I", "-c", _AZ_JOB_SECRET_STDIN, group, name, secret_name],
         env=env,
         input=bytes(secret_bytes),
         stdout=subprocess.DEVNULL,
