@@ -101,6 +101,13 @@ of Cloud Shell, not an unreviewed executable from an arbitrary directory.
 
     python3 providers/exe-dev/worktree_housekeeping.py --worktree /home/exedev/worktrees/EXACT_TASK --pr 123
 
+New task worktrees belong directly under `~/worktrees`. For an existing
+legacy linked worktree directly under `~/work` or `~/work/worktrees`, add
+`--legacy-layout` explicitly to the same exact-path, exact-PR command.
+No other nested paths or symlink aliases are accepted. This opt-in does not
+permit primary checkouts, weaken any local or remote gate, or authorize deletion.
+It is for retirement of historical layouts, not a second creation convention.
+
 The default is read-only. It checks the project-owned origin, GitHub's exact
 merged PR head, registered linked-worktree identity, lock and index flags,
 tracked/untracked changes, ignored content, observed process references and

@@ -130,6 +130,71 @@ class WorktreeHousekeepingTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertTrue(old.exists())
 
+    def move_to_legacy(self, parent):
+        parent.mkdir(parents=True, exist_ok=True)
+        target = parent / self.tree.name
+        self.git(self.repo, 'worktree', 'move', str(self.tree), str(target))
+        self.tree = target
+
+    def test_legacy_direct_child_needs_explicit_opt_in(self):
+        self.move_to_legacy(self.home / 'work')
+        result, receipt = self.run_tool('--apply')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertTrue(self.tree.exists())
+        result, receipt = self.run_tool('--legacy-layout')
+        self.assertEqual(result.returncode, 0, result.stdout+result.stderr)
+        self.assertEqual(receipt['status'], 'READY')
+        self.assertTrue(self.tree.exists())
+        result, receipt = self.run_tool('--legacy-layout', '--apply')
+        self.assertEqual(result.returncode, 0, result.stdout+result.stderr)
+        self.assertEqual(receipt['status'], 'REMOVED')
+        self.assertFalse(self.tree.exists())
+        self.assertTrue((self.repo / 'tracked').exists())
+
+    def test_legacy_worktrees_child_is_supported(self):
+        self.move_to_legacy(self.home / 'work/worktrees')
+        result, receipt = self.run_tool('--legacy-layout', '--apply')
+        self.assertEqual(result.returncode, 0, result.stdout+result.stderr)
+        self.assertFalse(self.tree.exists())
+        self.assertNotIn(str(self.tree), self.git(self.repo, 'worktree', 'list', '--porcelain'))
+
+    def test_legacy_does_not_allow_arbitrary_nested_paths(self):
+        self.move_to_legacy(self.home / 'work/other')
+        result, receipt = self.run_tool('--legacy-layout', '--apply')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(receipt['status'], 'BLOCKED')
+        self.assertTrue(self.tree.exists())
+
+    def test_legacy_primary_checkout_is_retained(self):
+        parent = self.home / 'work'
+        parent.mkdir()
+        target = parent / 'primary'
+        self.git(target.parent, 'clone', str(self.repo), str(target))
+        self.git(target, 'remote', 'set-url', 'origin', 'https://github.com/TeaShaman-cyber/test-fixture.git')
+        self.tree = target
+        result, receipt = self.run_tool('--legacy-layout', '--apply')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(receipt['status'], 'BLOCKED')
+        self.assertTrue((target / 'tracked').exists())
+
+    def test_legacy_dirty_tree_remains_blocked(self):
+        self.move_to_legacy(self.home / 'work')
+        (self.tree / 'tracked').write_text('unsaved')
+        result, receipt = self.run_tool('--legacy-layout', '--apply')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(receipt['status'], 'BLOCKED')
+        self.assertEqual((self.tree / 'tracked').read_text(), 'unsaved')
+
+    def test_legacy_symlink_parent_is_rejected(self):
+        self.move_to_legacy(self.home / 'elsewhere')
+        (self.home / 'work').symlink_to(self.tree.parent, target_is_directory=True)
+        original = self.tree
+        self.tree = self.home / 'work' / original.name
+        result, receipt = self.run_tool('--legacy-layout', '--apply')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(receipt['status'], 'BLOCKED')
+        self.assertTrue(original.exists())
+
     def specd_fixture(self):
         spec = self.tree / 'tools/specd'
         spec.mkdir(parents=True)
