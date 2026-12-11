@@ -16,10 +16,11 @@ For each invocation this wrapper:
 from __future__ import annotations
 
 import os
-from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
+from pathlib import Path
 
 APP_ID = "9d03ca4c-53e1-4b57-9acf-728d4985457d"
 TENANT_ID = "673ee0ec-b9c2-48e3-86c9-0737bd2e99a9"
@@ -28,6 +29,68 @@ SUBSCRIPTION_ID = "d760fa4b-978b-4b6d-a62e-93b55bc36746"
 RUNTIME_ROOT = Path("/run/user/1000")
 SECRET_TOOL = "/usr/bin/secret-tool"
 AZ = "/usr/bin/az"
+AZ_PYTHON = "/opt/az/bin/python3"
+MAX_SECRET_BYTES = 16384
+GROUP = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.()-]{0,89}")
+JOB = re.compile(r"[a-z][a-z0-9-]{0,31}")
+AZ_SECRET = re.compile(r"[a-z0-9][a-z0-9-]{0,19}")
+
+_AZ_JOB_SECRET_STDIN = r"""
+import sys
+from azure.cli.core import get_default_cli
+
+group, name, secret_name = sys.argv[1:4]
+raw = sys.stdin.buffer.read()
+try:
+    value = raw.decode("utf-8")
+except UnicodeDecodeError:
+    raise SystemExit(2)
+args = [
+    "containerapp", "job", "secret", "set",
+    "--resource-group", group,
+    "--name", name,
+    "--secrets", secret_name + "=" + value,
+    "--only-show-errors",
+    "--output", "none",
+]
+raise SystemExit(get_default_cli().invoke(args))
+"""
+
+
+def _run_job_secret_set_stdin(env, group, name, secret_name, secret_bytes):
+    if (
+        not isinstance(secret_bytes, (bytes, bytearray))
+        or not secret_bytes
+        or len(secret_bytes) > MAX_SECRET_BYTES
+        or b"\n" in secret_bytes
+        or b"\r" in secret_bytes
+        or b"\x00" in secret_bytes
+    ):
+        return 2
+    completed = subprocess.run(
+        [AZ_PYTHON, "-I", "-c", _AZ_JOB_SECRET_STDIN, group, name, secret_name],
+        env=env,
+        input=bytes(secret_bytes),
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.PIPE,
+        check=False,
+    )
+    return completed.returncode
+
+
+def _parse_job_secret_stdin(argv: list[str]):
+    """Strictly validate the one restricted operator subcommand."""
+    if not argv or argv[0] != "job-secret-set-stdin":
+        return None
+    if (len(argv) != 7 or argv[1] != "--resource-group"
+            or argv[3] != "--name" or argv[5] != "--secret-name"):
+        raise ValueError("invalid subcommand shape")
+    group, name, secret_name = argv[2], argv[4], argv[6]
+    if (not GROUP.fullmatch(group) or group.endswith(".")
+            or not JOB.fullmatch(name) or name.endswith("-")
+            or "--" in name or not AZ_SECRET.fullmatch(secret_name)):
+        raise ValueError("invalid target")
+    return group, name, secret_name
 
 
 def _base_env() -> dict[str, str]:
@@ -43,6 +106,19 @@ def main(argv: list[str]) -> int:
         print("usage: az-owner <az arguments...>", file=sys.stderr)
         return 2
 
+    try:
+        secret_request = _parse_job_secret_stdin(argv)
+    except ValueError:
+        print("az-owner: invalid Job secret request", file=sys.stderr)
+        return 2
+    secret_bytes = b""
+    if secret_request is not None:
+        secret_bytes = sys.stdin.buffer.read(MAX_SECRET_BYTES + 1)
+        if (not secret_bytes or len(secret_bytes) > MAX_SECRET_BYTES
+                or any(c in secret_bytes for c in (b"\n", b"\r", b"\x00"))):
+            print("az-owner: invalid Job secret input", file=sys.stderr)
+            return 2
+
     env = _base_env()
 
     try:
@@ -56,8 +132,7 @@ def main(argv: list[str]) -> int:
                 "azure-exe-operator",
             ],
             env=env,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
+            capture_output=True,
             check=True,
         )
     except subprocess.CalledProcessError:
@@ -112,7 +187,17 @@ def main(argv: list[str]) -> int:
             print("az-owner: Azure service-principal login failed", file=sys.stderr)
             return 1
 
-        completed = subprocess.run([AZ, *argv], env=env)
+        if secret_request is not None:
+            try:
+                status = _run_job_secret_set_stdin(env, *secret_request, secret_bytes)
+            except (OSError, subprocess.SubprocessError):
+                status = 1
+            secret_bytes = b""
+            if status:
+                print("az-owner: Job secret enrollment failed", file=sys.stderr)
+            return status
+
+        completed = subprocess.run([AZ, *argv], env=env, check=False)
         return completed.returncode
 
 
