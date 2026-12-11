@@ -25,6 +25,10 @@ NEEDED = [
     "tests/test_posthog_cli_proxy.py",
     "providers/exe-dev/layerbase_probe.py",
     "tests/test_layerbase_probe.py",
+    "providers/exe-dev/azure_job_config.py",
+    "tests/test_azure_job_config.py",
+    "providers/exe-dev/azure-job-config.md",
+    "tools/dev/check_azure_job_projection.py",
     "providers/sprites/README.md",
     "providers/marcopolo/README.md",
     "modules/github/README.md",
@@ -58,7 +62,7 @@ assert "persist-credentials: false" in map_wf
 assert "SOURCE_SHA" in map_wf
 assert "github.com/TeaShaman-cyber/theseus-research" in (ROOT / "README.md").read_text()
 result = subprocess.run(
-    [sys.executable, "-m", "unittest", "tests.test_session_search_drive", "tests.test_motherduck_native", "tests.test_managed_scratch", "tests.test_worktree_housekeeping", "tests.test_vercel_keyring", "tests.test_posthog_cli_proxy", "tests.test_layerbase_probe"],
+    [sys.executable, "-m", "unittest", "tests.test_session_search_drive", "tests.test_motherduck_native", "tests.test_managed_scratch", "tests.test_worktree_housekeeping", "tests.test_vercel_keyring", "tests.test_posthog_cli_proxy", "tests.test_layerbase_probe", "tests.test_azure_job_config"],
     cwd=ROOT,
     env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"},
     check=False,
