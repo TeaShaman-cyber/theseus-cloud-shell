@@ -19,6 +19,9 @@ QUERY = (
     " | [?@ != `null`]),state:properties.provisioningState}"
 )
 NAME = re.compile(r"[a-z0-9][a-z0-9-]{0,62}")
+# Deliberately conservative ASCII subset of Azure resource-name rules.
+GROUP = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.()-]{0,89}")
+JOB = re.compile(r"[a-z][a-z0-9-]{0,31}")
 
 
 def nameset(items):
@@ -54,6 +57,10 @@ def inventory(raw, expected_names, expected_refs):
 
 def read_job(group, name, expected_names, expected_refs):
     """Single fixed read-only command; provider diagnostics never pass through."""
+    if not isinstance(group, str) or not GROUP.fullmatch(group) or group.endswith("."):
+        return {"status": "FAILED", "reason": "INVALID_TARGET"}
+    if not isinstance(name, str) or not JOB.fullmatch(name) or name.endswith("-") or "--" in name:
+        return {"status": "FAILED", "reason": "INVALID_TARGET"}
     try:
         proc = subprocess.run(
             [str(AZ_OWNER), "containerapp", "job", "show",

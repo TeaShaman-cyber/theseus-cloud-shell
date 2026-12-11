@@ -18,6 +18,8 @@ python3 providers/exe-dev/azure_job_config.py \
 The program invokes the existing installed `az-owner` wrapper with a fixed
 `containerapp job show` command and a JMESPath metadata projection. It does
 not call the secret listing/showing commands, start a Job, or request values.
+Target names must satisfy a conservative ASCII allowlist; invalid resource
+group or Job names are rejected before invoking the provider.
 Output is restricted to names, referenced names, provisioning status and
 missing/dangling names. References cover container and init-container env,
 registry password references and event-trigger scaling rule authentication.

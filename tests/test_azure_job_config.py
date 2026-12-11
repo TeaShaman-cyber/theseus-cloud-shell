@@ -45,6 +45,22 @@ class AzureJobConfigTests(unittest.TestCase):
             self.assertNotIn("--show-values", args)
             self.assertEqual(result["status"], "VERIFIED")
 
+    def test_invalid_target_never_invokes_provider(self):
+        for group, name in [("-invalid", "demo-job"), ("demo-group", "-invalid"),
+                            ("demo/group", "demo-job"), ("demo-group", "demo job"),
+                            ("demo-group", "demo\njob"), ("demo-group", ""),
+                            ("a" * 91, "demo-job"), ("demo-group", "a" * 33)]:
+            with self.subTest(group=group, name=name), patch.object(job.subprocess, "run") as run:
+                result = job.read_job(group, name, [], [])
+                self.assertEqual(result, {"status": "FAILED", "reason": "INVALID_TARGET"})
+                run.assert_not_called()
+
+    def test_provider_error_output_is_not_returned(self):
+        with patch.object(job.subprocess, "run") as run:
+            run.return_value = subprocess.CompletedProcess([], 1, "fixture-private", "fixture-private")
+            result = job.read_job("demo-group", "demo-job", [], [])
+        self.assertEqual(result, {"status": "FAILED", "reason": "PROVIDER_READ_FAILED"})
+
     def test_provider_failure_redacted(self):
         with patch.object(job.subprocess, "run", side_effect=subprocess.TimeoutExpired(
                 ["fixture-private"], 1)):
