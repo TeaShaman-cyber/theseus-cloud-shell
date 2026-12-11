@@ -1,8 +1,8 @@
 import importlib.util
 import json
-from pathlib import Path
 import subprocess
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -42,7 +42,16 @@ class NeonAzureJobBridgeTests(unittest.TestCase):
                 with self.assertRaises(bridge.BridgeError) as ctx:
                     bridge.read_neon_connection_string(self.cfg())
                 self.assertNotIn("fixture-private", str(ctx.exception))
-                self.assertNotIn(raw, str(ctx.exception))
+                if raw:
+                    self.assertNotIn(raw, str(ctx.exception))
+
+    def test_invalid_uri_parser_failure_is_redacted(self):
+        broken = "postgresql://[fixture-private/db"
+        with patch.object(bridge.subprocess, "run") as run:
+            run.return_value = subprocess.CompletedProcess([], 0, broken, "")
+            with self.assertRaises(bridge.BridgeError) as ctx:
+                bridge.read_neon_connection_string(self.cfg())
+        self.assertEqual(str(ctx.exception), "INVALID_NEON_OUTPUT")
 
     def test_azure_write_uses_stdin_not_secret_argv(self):
         secret = "postgresql://user:fixture-private@example/db"
@@ -53,7 +62,7 @@ class NeonAzureJobBridgeTests(unittest.TestCase):
         self.assertEqual(argv[1], "job-secret-set-stdin")
         self.assertNotIn(secret, json.dumps(argv))
         self.assertEqual(run.call_args.kwargs["input"], secret)
-        self.assertNotIn("fixture-private", json.dumps(run.call_args.kwargs))
+        self.assertIs(run.call_args.kwargs["capture_output"], True)
 
     def test_provider_write_failure_is_redacted_and_not_retried(self):
         with patch.object(bridge.subprocess, "run") as run:
@@ -99,12 +108,26 @@ class NeonAzureJobBridgeTests(unittest.TestCase):
         self.assertEqual(receipt["reason"], "POSTCONDITION_MISMATCH")
         self.assertNotIn("fixture-private", json.dumps(receipt))
 
+    def test_read_only_plan_reuses_existing_inventory(self):
+        baseline = {"status": "VERIFIED", "names": ["old"],
+                    "refs": ["old"], "state": "Succeeded"}
+        with (patch.object(bridge, "read_job", return_value=baseline) as read,
+              patch.object(bridge, "read_neon_connection_string") as neon,
+              patch.object(bridge, "write_azure_job_secret") as azure):
+            receipt = bridge.plan(self.cfg())
+        self.assertEqual(receipt["states"], ["PLANNED"])
+        self.assertEqual(receipt["secret_present"], False)
+        self.assertEqual(receipt["name_count"], 1)
+        read.assert_called_once()
+        neon.assert_not_called()
+        azure.assert_not_called()
+
     def test_invalid_identifiers_fail_before_provider_calls(self):
         bad = self.cfg()
         bad = bridge.Config(**{**bad.__dict__, "secret_name": "BAD NAME"})
-        with patch.object(bridge.subprocess, "run") as run:
-            with self.assertRaises(bridge.BridgeError) as ctx:
-                bridge.read_neon_connection_string(bad)
+        with (patch.object(bridge.subprocess, "run") as run,
+              self.assertRaises(bridge.BridgeError) as ctx):
+            bridge.read_neon_connection_string(bad)
         self.assertEqual(str(ctx.exception), "INVALID_INPUT")
         run.assert_not_called()
 
