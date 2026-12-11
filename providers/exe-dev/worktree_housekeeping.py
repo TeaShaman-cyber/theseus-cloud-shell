@@ -142,10 +142,14 @@ def local_gate(path, expected, allow_cache):
 
 
 def execute(args):
-    root = Path.home()/'worktrees'
+    home = Path.home()
+    roots = {home / 'worktrees'}
+    if args.legacy_layout:
+        roots.update((home / 'work', home / 'work/worktrees'))
     path = Path(args.worktree)
-    if not path.is_absolute() or path.parent != root or path.resolve() != path or root.resolve() != root:
-        raise Blocked('target must be exact direct child of governed worktrees')
+    root = path.parent
+    if not path.is_absolute() or root not in roots or path.resolve() != path or root.resolve() != root:
+        raise Blocked('target must be exact direct child of a permitted worktree root')
     stat = path.stat()
     remote = git(path, 'remote', 'get-url', 'origin').strip()
     match = re.fullmatch(r'(?:https://github\.com/|git@github\.com:)TeaShaman-cyber/([A-Za-z0-9_.-]+?)(?:\.git)?', remote)
@@ -159,7 +163,7 @@ def execute(args):
         raise Blocked('PR is not exact merged project HEAD')
     main, ignored, inaccessible = local_gate(path, head, args.discard_build_cache)
     free = shutil.disk_usage(root).free
-    receipt = {'status':'READY','path':str(path),'repo':repo,'pr':args.pr,'head':head,'ignored_cache':ignored,'free_before':free,'unreadable_same_user_processes':inaccessible}
+    receipt = {'status':'READY','path':str(path),'repo':repo,'pr':args.pr,'head':head,'ignored_cache':ignored,'legacy_layout':root != home / 'worktrees','free_before':free,'unreadable_same_user_processes':inaccessible}
     if not args.apply:
         return receipt
     print(json.dumps({**receipt,'status':'PLAN'}), flush=True)
@@ -179,6 +183,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--worktree', required=True)
     parser.add_argument('--pr', type=int, required=True)
+    parser.add_argument('--legacy-layout', action='store_true',
+                        help='explicitly inspect a legacy direct child of ~/work or ~/work/worktrees')
     parser.add_argument('--apply', action='store_true')
     parser.add_argument('--discard-build-cache', action='store_true')
     args = parser.parse_args()
