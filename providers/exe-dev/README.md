@@ -1257,8 +1257,8 @@ az-owner account show
 
 This reuses uv-managed Python 3.11.18, 3.13.18, 3.14.10 and distro Python
 3.12; Ruff 0.17.6; locked Biome 2.6.6 and pnpm 11.3.0; ShellCheck 0.11.0;
-rustup 1.29.3 / Rust 1.100.1 (minimal); elan 4.2.3 / Lean 4.28.0 as the
-fallback default (project lean-toolchain overrides). Existing tool managers
+rustup 1.29.3 / Rust 1.100.1 (minimal); elan 4.2.3 (manager only, no
+default local Lean compiler). Existing tool managers
 are reused rather than overwritten. New QA npm installs are in
 `~/.local/opt/theseus-shared-tools`, pnpm uses its normal shared store.
 SpecD 0.2.0 uses the same pinned shared-cache recipe as Repo Search at
@@ -1267,6 +1267,21 @@ and a native SQLite smoke check. Existing repository-specific installs are
 not changed; native ABI and exact lock/runtime keys still matter. Old
 cache targets may be retired only after their worktree consumers are gone.
 Do not replace a project's pinned dependencies with global QA CLI versions.
+
+**Lean runner-first (housekeeping #14).** Keep the lightweight elan manager
+without installing a local Lean compiler by default. Formal research and
+project QA use the existing hosted calculator/replay or project workflows
+with exact source/version/cache and independently checked result receipts.
+Exporter codegraph QA installs its own pinned Lean on the hosted runner.
+The shared installer installs only the manager if missing; the shared smoke
+check inspects manager availability and toolchain inventory without invoking
+Lean or Lake. Check `elan toolchain list` before invoking a project pin:
+elan may download it automatically. A local exception requires evidenced
+runner insufficiency, explicit owner approval, owning Issue and retirement
+trigger. Preserve source, evidence and project pins; retire unused approved
+local versions using `elan toolchain uninstall <exact-version>` after
+checking consumers and recoverability. Never change a pin to avoid an
+installation. Existing explicit exceptions are not uninstalled by bootstrap.
 
 The existing Azure, Google and Neon wrappers are also discoverable through
 /usr/local/bin (ordinary exedev only). The installer assumes their separately
