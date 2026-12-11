@@ -43,6 +43,7 @@ class AzureJobConfigTests(unittest.TestCase):
             args = run.call_args.args[0]
             self.assertEqual(args[1:4], ["containerapp", "job", "show"])
             self.assertNotIn("--show-values", args)
+            self.assertIsNone(run.call_args.kwargs.get("timeout"))
             self.assertEqual(result["status"], "VERIFIED")
 
     def test_invalid_target_never_invokes_provider(self):

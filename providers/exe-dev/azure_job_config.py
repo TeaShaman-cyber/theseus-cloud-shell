@@ -14,6 +14,9 @@ QUERY = (
     "{names:properties.configuration.secrets[].name,"
     "refs:([properties.template.containers[].env[].secretRef,"
     "properties.template.initContainers[].env[].secretRef,"
+    "properties.template.volumes[].secrets[].secretRef,"
+    "(properties.template.volumes[?storageType == 'Secret' && !secrets]"
+    " && properties.configuration.secrets[].name),"
     "properties.configuration.registries[].passwordSecretRef,"
     "properties.configuration.eventTriggerConfig.scale.rules[].auth[].secretRef][]"
     " | [?@ != `null`]),state:properties.provisioningState}"
@@ -66,7 +69,9 @@ def read_job(group, name, expected_names, expected_refs):
             [str(AZ_OWNER), "containerapp", "job", "show",
              "--resource-group=" + group, "--name=" + name,
              "--query", QUERY, "--output", "json", "--only-show-errors"],
-            capture_output=True, text=True, timeout=90, check=False,
+            # az-owner owns temporary credential cleanup; never hard-kill it
+            # with subprocess.run's timeout.
+            capture_output=True, text=True, check=False,
         )
         if proc.returncode:
             return {"status": "FAILED", "reason": "PROVIDER_READ_FAILED"}

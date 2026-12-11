@@ -19,10 +19,15 @@ The program invokes the existing installed `az-owner` wrapper with a fixed
 `containerapp job show` command and a JMESPath metadata projection. It does
 not call the secret listing/showing commands, start a Job, or request values.
 Target names must satisfy a conservative ASCII allowlist; invalid resource
-group or Job names are rejected before invoking the provider.
+group or Job names are rejected before invoking the provider. The caller does
+not impose a hard subprocess timeout: az-owner must exit normally to clean up
+its temporary credential context. The helper does not guarantee a maximum
+wall-clock duration. A hung invocation is unresolved; do not force-kill or
+blindly retry it.
 Output is restricted to names, referenced names, provisioning status and
 missing/dangling names. References cover container and init-container env,
-registry password references and event-trigger scaling rule authentication.
+registry password references, event-trigger scaling rule authentication, and
+explicit or implicit-all secret volumes. See the [Jobs response schema](https://learn.microsoft.com/en-us/rest/api/resource-manager/containerapps/jobs/get?view=rest-resource-manager-containerapps-2025-07-01).
 Absent names metadata is a failure, not proof of an empty collection.
 References are checked as sets, not exact container-to-variable bindings;
 this is not a full configuration drift detector. An empty expectation means
@@ -47,6 +52,8 @@ are necessary for this inventory.
 ```sh
 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v tests.test_azure_job_config
 python3 tools/dev/check.py
+# Additional provider-shaped projection test, using jmespath==1.0.1:
+PYTHONDONTWRITEBYTECODE=1 python3 tools/dev/check_azure_job_projection.py
 ```
 
 The synthetic adapter accepts only fixture-labelled inputs; it is in-memory

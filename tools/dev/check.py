@@ -28,6 +28,7 @@ NEEDED = [
     "providers/exe-dev/azure_job_config.py",
     "tests/test_azure_job_config.py",
     "providers/exe-dev/azure-job-config.md",
+    "tools/dev/check_azure_job_projection.py",
     "providers/sprites/README.md",
     "providers/marcopolo/README.md",
     "modules/github/README.md",
