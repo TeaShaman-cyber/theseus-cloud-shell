@@ -1,8 +1,10 @@
 # Scoped Neon → Azure Job connection-string bridge
 
 Follow-up to [#110](https://github.com/TeaShaman-cyber/theseus-cloud-shell/issues/110): [#112](https://github.com/TeaShaman-cyber/theseus-cloud-shell/issues/112).
-Uses the existing governed exe.dev Neon CLI profile and `az-owner`; no
-new secret store, cloud resource, grant, or paid service.
+Uses the existing governed exe.dev Neon CLI profile, the managed
+`/usr/local/bin/neon` Node 22 launcher, and `az-owner`; no new secret store,
+cloud resource, grant, or paid service. Invoking `~/.local/bin/neon` directly
+can pick up system Node 18 and fail before reading Neon.
 
 ## What it does
 
