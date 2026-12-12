@@ -32,6 +32,7 @@ class NeonAzureJobBridgeTests(unittest.TestCase):
             value = bridge.read_neon_connection_string(self.cfg())
         self.assertEqual(value, secret)
         argv = run.call_args.args[0]
+        self.assertEqual(argv[0], "/usr/local/bin/neon")
         self.assertIn("connection-string", argv)
         self.assertNotIn(secret, argv)
 

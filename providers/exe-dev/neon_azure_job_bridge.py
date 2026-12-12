@@ -16,7 +16,8 @@ if str(HERE) not in sys.path:
 
 from azure_job_config import read_job
 
-NEON = Path.home() / ".local/bin/neon"
+# Use the managed Node 22 launcher; the underlying CLI requires Node >=20.19.
+NEON = Path("/usr/local/bin/neon")
 AZ_OWNER = Path.home() / ".local/bin/az-owner"
 NEON_PROFILE = "theseus-monitoring-admin"
 
