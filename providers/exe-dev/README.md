@@ -2,7 +2,7 @@
 
 Status on 2026-11-11: **preferred governed Linux shell candidate**. Live plan/trial/billing state is not inferred from historical trial timing and must be reprobed through an authorized current account surface when it matters. Existing VM `theseus-exe-shell-probe` has been the verified working target; always use `list_vms` before action rather than treating that name as permanent authority.
 
-For workload credentials, see [scoped workload credential enrollment](workload-credential-enrollment.md): provider-supported enrollment, preservation and independent acceptance. For Azure Container Apps Jobs, use the [read-only inventory and synthetic regression model](azure-job-config.md). The [scoped Neon-to-Azure Job bridge](neon-azure-job-bridge.md) is a separate operator-gated enrollment path, not a generic secret copier.
+For workload credentials, see [scoped workload credential enrollment](workload-credential-enrollment.md): provider-supported enrollment, preservation and independent acceptance. For Azure Container Apps Jobs, use the [read-only inventory and synthetic regression model](azure-job-config.md). The [scoped Neon-to-Azure Job bridge](neon-azure-job-bridge.md) and the separate [index-source bearer pairing](index-source-bearer-pair.md) is a separate operator-gated enrollment path, not a generic secret copier.
 
 ## Current infrastructure
 
