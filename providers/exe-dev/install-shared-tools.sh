@@ -7,7 +7,7 @@ root=$HOME/.local/opt/theseus-shared-tools
 mkdir -p "$root/specd"
 exec 9>"$root/.install.lock"
 flock 9
-for name in python3.11 python3.13 python3.14 ruff biome pnpm specd elan lean lake rustup cargo-stable rustc-stable az-owner gcloud-keyring neon theseus-run theseus-doctor; do
+for name in python3.11 python3.13 python3.14 ruff biome pnpm specd rustup cargo-stable rustc-stable az-owner gcloud-keyring neon theseus-run theseus-doctor; do
     target=/usr/local/bin/$name
     if [ -e "$target" ] || [ -L "$target" ]; then
         if [ -L "$target" ] || ! cmp -s "$src/launcher.sh" "$target"; then
@@ -47,23 +47,11 @@ if [ ! -x "$HOME/.cargo/bin/rustup" ]; then
     "$stage/rustup-init" -y --no-modify-path --profile minimal --default-toolchain none
 fi
 "$HOME/.cargo/bin/rustup" toolchain install 1.100.1 --profile minimal --no-self-update --no-update
-# Install elan only when absent; preserve existing project toolchain overrides.
-if [ ! -x "$HOME/.elan/bin/elan" ]; then
-    curl -fsSL --proto '=https' --max-time 90 https://github.com/leanprover/elan/releases/download/v4.2.3/elan-x86_64-unknown-linux-gnu.tar.gz -o "$stage/elan.tar.gz"
-    printf '%s  %s\n' df0b2b3a439961ffcbb3985214365ffe40f49bc871df04dff268c7d8e21ca8b2 "$stage/elan.tar.gz" | sha256sum -c -
-    tar -xzf "$stage/elan.tar.gz" -C "$stage"
-    "$stage/elan-init" -y --no-modify-path --default-toolchain none
-fi
-if ! "$HOME/.elan/bin/elan" toolchain list | grep -qE '^leanprover/lean4:v4\.28\.0([[:space:]]|$)'; then
-    "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.28.0
-fi
-(cd "$HOME" && "$HOME/.elan/bin/elan" default leanprover/lean4:v4.28.0)
-"$HOME/.elan/bin/lean" +leanprover/lean4:v4.28.0 --version
 # Credential wrappers are separately governed, not re-enrolled.
 test -x "$HOME/.local/bin/az-owner"
 test -x "$HOME/.local/bin/gcloud-keyring"
 test -x "$HOME/.local/bin/neon"
 test "$(with-node22 "$HOME/.local/bin/neon" --version)" = 9.11.4
-for name in python3.11 python3.13 python3.14 ruff biome pnpm specd elan lean lake rustup cargo-stable rustc-stable az-owner gcloud-keyring neon theseus-run theseus-doctor; do
+for name in python3.11 python3.13 python3.14 ruff biome pnpm specd rustup cargo-stable rustc-stable az-owner gcloud-keyring neon theseus-run theseus-doctor; do
     sudo install -m 0755 "$src/launcher.sh" "/usr/local/bin/$name"
 done
