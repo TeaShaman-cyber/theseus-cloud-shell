@@ -1245,6 +1245,11 @@ entry `theseus-run COMMAND` selects Node 22 and shared user toolchains; use
 `theseus-run with-node24 COMMAND` for Node 24. Bare distro node/cargo/python
 are intentionally not replaced.
 
+Run Lean builds and proof checks only on GitHub Actions. Keep proof sources,
+manifests and version pins intact. Do not fetch or install Elan, Lean, Lake or
+Mathlib build caches on exe.dev. Even a version probe via an Elan proxy can
+trigger a toolchain download.
+
 After the Node runtime installer (#84), as the ordinary exedev user:
 
 ```sh
@@ -1257,8 +1262,7 @@ az-owner account show
 
 This reuses uv-managed Python 3.11.18, 3.13.18, 3.14.10 and distro Python
 3.12; Ruff 0.17.6; locked Biome 2.6.6 and pnpm 11.3.0; ShellCheck 0.11.0;
-rustup 1.29.3 / Rust 1.100.1 (minimal); elan 4.2.3 / Lean 4.28.0 as the
-fallback default (project lean-toolchain overrides). Existing tool managers
+rustup 1.29.3 / Rust 1.100.1 (minimal). Existing tool managers
 are reused rather than overwritten. New QA npm installs are in
 `~/.local/opt/theseus-shared-tools`, pnpm uses its normal shared store.
 SpecD 0.2.0 uses the same pinned shared-cache recipe as Repo Search at

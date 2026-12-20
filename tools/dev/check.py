@@ -2,6 +2,7 @@
 """Offline, deterministic Cloud Shell source-contract check. No credentials/network."""
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -41,6 +42,11 @@ NEEDED = [
     ".github/workflows/repository-map.yml",
 ]
 assert not [p for p in NEEDED if not (ROOT / p).is_file()], "missing required source paths"
+# Reject toolchain downloads, proxies and probes without executing guest installers.
+for script in ("install-shared-tools.sh", "shared-tools/launcher.sh", "test-shared-tools.sh"):
+    source = (ROOT / "providers/exe-dev" / script).read_text()
+    if re.search(r"\b(?:elan|lean(?:4|prover)?|lake|mathlib4?)\b", source, re.I):
+        raise SystemExit(f"{script} references Lean tooling reserved for GitHub Actions")
 rules = (ROOT / "RULES.md").read_text()
 skill = (ROOT / "skills/exe-dev-core-router/SKILL.md").read_text()
 assert "Project Contract" in rules and "exe.dev" in rules
